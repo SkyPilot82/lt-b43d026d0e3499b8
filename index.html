@@ -543319,7 +543319,7 @@ function olnBossG(n,R){ const t=OLN_K[R.boss], d=FDEF[t] || {}, g={ f:'boss', t:
   if(d.boss){ if(R.boss==='cm' || R.boss==='ht') g.hpX=0.52; else if(R.boss==='gi') g.hpX=0.3; }   
   else { g.hpX=Math.round((R.big? OLN.bar.big : OLN.bar.semi)*2/Math.max(1,d.hp||2)*100)/100; g.szx=R.big? OLN.bar.szBig : OLN.bar.szSemi; }
   return g; }
-const OLN_TUNE={201:{hp:1.25,cnt:1.3,rate:1.2,spd:{tanrifle:48}},202:{hp:1.45,cnt:1.45,rate:1.4,spd:{tanrifle:48}},203:{hp:1.6,cnt:1.55,rate:1.5,spd:{tanrifle:48}},204:{hp:1.75,cnt:1.65,rate:1.65,spd:{tanrifle:48}},205:{hp:2.05,cnt:1.8,rate:1.85,spd:{tanrifle:48},groups:[{w:4,t:'tankv2',n:1,e:'right-top'},{w:4,t:'tankv2',n:1,e:'right-bottom'}]},206:{hp:1.95,cnt:1.7,rate:1.8,spd:{tanrifle:48}},207:{hp:2.05,cnt:1.7,rate:1.8,spd:{tanrifle:48},air:[{w:4,n:2}]},208:{hp:2.05,cnt:1.7,rate:1.85,spd:{tanrifle:48}},209:{hp:2.15,cnt:1.8,rate:1.95,spd:{tanrifle:48},air:[{w:5,n:1}]},210:{hp:2.35,cnt:1.95,rate:2.1,spd:{tanrifle:48},air:[{w:3,n:2},{w:4,n:1}],groups:[{w:5,t:'tankv2',n:2,e:'right-top'},{w:5,t:'tankv2',n:2,e:'right-bottom'}]}}; function olnTune(n){ return OLN_TUNE[n]||null; } const OLN_OBST=/*OBST*/{}/*OBST*/; function olnObstApply(n){ try{ var ob=OLN_OBST&&OLN_OBST[n]; if(!ob||!ob.length||!S.cfg||!S.cfg.terrain) return; var T=S.cfg.terrain; T.rocks=T.rocks||[]; T.ponds=T.ponds||[]; T.pits=T.pits||[]; for(var i=0;i<ob.length;i++){ var o=ob[i]; if(o.k==='rock') T.rocks.push({x:o.x,y:o.y,r:o.r||26,art:o.art||'crate',__gvtx:1}); else if(o.k==='pond') T.ponds.push({x:o.x,y:o.y,rx:o.rx||46,ry:o.ry||30,__gvtx:1}); else if(o.k==='pit') T.pits.push({x:o.x,y:o.y,r:o.r||40,own:o.own||'tan',__gvtx:1}); } }catch(e){} } function olnWaves(n,R){ const TUNc=(olnTune(n)&&olnTune(n).cnt)||1; const s=1+(n-201)/198, NW=(n===300)? 5 : R.boss? (R.big? 5 : 4) : 6, E=['right-top','right-bottom'], rows=R.kinds.indexOf('rr')>=0, W=[];   
+const OLN_TUNE={201:{bg:'grass',hp:1.25,cnt:1.3,rate:1.2,spd:{tanrifle:48}},202:{bg:'lawn',hp:1.45,cnt:1.45,rate:1.4,spd:{tanrifle:48}},203:{bg:'grass',hp:1.6,cnt:1.55,rate:1.5,spd:{tanrifle:48}},204:{bg:'snow',hp:1.75,cnt:1.65,rate:1.65,spd:{tanrifle:48}},205:{bg:'carpet',hp:2.05,cnt:1.8,rate:1.85,spd:{tanrifle:48},groups:[{w:4,t:'tankv2',n:1,e:'right-top'},{w:4,t:'tankv2',n:1,e:'right-bottom'}]},206:{bg:'quilt',hp:1.95,cnt:1.7,rate:1.8,spd:{tanrifle:48}},207:{bg:'snow',hp:2.05,cnt:1.7,rate:1.8,spd:{tanrifle:48},air:[{w:4,n:2}]},208:{bg:'carpet',hp:2.05,cnt:1.7,rate:1.85,spd:{tanrifle:48}},209:{bg:'lawn',hp:2.15,cnt:1.8,rate:1.95,spd:{tanrifle:48},air:[{w:5,n:1}]},210:{bg:'grass',hp:2.35,cnt:1.95,rate:2.1,spd:{tanrifle:48},air:[{w:3,n:2},{w:4,n:1}],groups:[{w:5,t:'tankv2',n:2,e:'right-top'},{w:5,t:'tankv2',n:2,e:'right-bottom'}]}}; function olnTune(n){ return OLN_TUNE[n]||null; } const OLN_OBST=/*OBST*/{}/*OBST*/; function olnObstApply(n){ try{ var ob=OLN_OBST&&OLN_OBST[n]; if(!ob||!ob.length||!S.cfg||!S.cfg.terrain) return; var T=S.cfg.terrain; T.rocks=T.rocks||[]; T.ponds=T.ponds||[]; T.pits=T.pits||[]; for(var i=0;i<ob.length;i++){ var o=ob[i]; if(o.k==='rock') T.rocks.push({x:o.x,y:o.y,r:o.r||26,art:o.art||'crate',__gvtx:1}); else if(o.k==='pond') T.ponds.push({x:o.x,y:o.y,rx:o.rx||46,ry:o.ry||30,__gvtx:1}); else if(o.k==='pit') T.pits.push({x:o.x,y:o.y,r:o.r||40,own:o.own||'tan',__gvtx:1}); } }catch(e){} } function olnWaves(n,R){ const TUNc=(olnTune(n)&&olnTune(n).cnt)||1; const s=1+(n-201)/198, NW=(n===300)? 5 : R.boss? (R.big? 5 : 4) : 6, E=['right-top','right-bottom'], rows=R.kinds.indexOf('rr')>=0, W=[];   
   for(let w=0;w<NW;w++){ const F=olnKinds(R.kinds,w,n,!!R.boss), ks=Object.keys(F), kf=(ks.length>1)? 0.7 : 1, G=[];
     const rif=Math.max(rows? 6 : 3, Math.round(OLN_RIF[w]*s*(ks.length? (ks.length>1? 0.45 : 0.6) : 1)*TUNc));
     G.push(rows? { f:'redcoat', t:'tanrifle', n:rif, e:'right', at:0, officer:true } : { f:(w%2)? 'column' : 'line', t:'tanrifle', n:rif, e:'right', at:0, officer:(R.kinds.indexOf('of')>=0) || undefined });
@@ -543335,7 +543335,7 @@ function olnRow(n){ n=n|0; if(n<=ELITE_TOP || n>300) return null; const R=olnRow
   const G=olnGround(n,R.g), lift=(R.boss==='HONK' || R.boss==='CLICK');
   return { name:R.name, kind:lift? 'general' : R.boss? 'boss' : 'plain', field:G.field, oln:1,
     build:k=>{ const o=lift? olnLift(n) : { waves:olnWaves(n,R) }; if(G.olg) o.olg=JSON.parse(JSON.stringify(G.olg)); olsAmend(n,R,o);   return o; } }; }
-function olnLay(cfg,n,c){ const ev=olnRow(n); if(!ev){ OLN.err++; return; } Object.assign(cfg, ev.build(n)); cfg.evt=ev.kind; cfg.oln=1; const _tn=olnTune(n); if(_tn){ if(_tn.hp) cfg.hpX=(cfg.hpX||1)*_tn.hp; if(_tn.rate) cfg.foeRateX=_tn.rate; if(_tn.spd) cfg.oSpd=_tn.spd; if(_tn.air && cfg.waves){ cfg.ols=cfg.ols||{n:n,air:1}; _tn.air.forEach(function(a){ var wi=(a.w|0)-1; if(cfg.waves[wi]&&cfg.waves[wi].groups) cfg.waves[wi].groups.push({f:"olsAir",t:"skyfighter",n:a.n||2,e:"right",at:(a.at!=null?a.at:2.0)}); }); } if(_tn.groups && cfg.waves){ _tn.groups.forEach(function(g){ var wi=(g.w|0)-1; if(cfg.waves[wi]&&cfg.waves[wi].groups) cfg.waves[wi].groups.push({f:g.f||"solo",t:g.t,n:g.n||1,raw:1,e:g.e||"right",at:(g.at!=null?g.at:1.5)}); }); } } }
+function olnLay(cfg,n,c){ const ev=olnRow(n); if(!ev){ OLN.err++; return; } Object.assign(cfg, ev.build(n)); cfg.evt=ev.kind; cfg.oln=1; const _tn=olnTune(n); if(_tn){ if(_tn.hp) cfg.hpX=(cfg.hpX||1)*_tn.hp; if(_tn.rate) cfg.foeRateX=_tn.rate; if(_tn.spd) cfg.oSpd=_tn.spd; if(_tn.bg && cfg.terrain) cfg.terrain.ground=_tn.bg; if(_tn.air && cfg.waves){ cfg.ols=cfg.ols||{n:n,air:1}; _tn.air.forEach(function(a){ var wi=(a.w|0)-1; if(cfg.waves[wi]&&cfg.waves[wi].groups) cfg.waves[wi].groups.push({f:"olsAir",t:"skyfighter",n:a.n||2,e:"right",at:(a.at!=null?a.at:2.0)}); }); } if(_tn.groups && cfg.waves){ _tn.groups.forEach(function(g){ var wi=(g.w|0)-1; if(cfg.waves[wi]&&cfg.waves[wi].groups) cfg.waves[wi].groups.push({f:g.f||"solo",t:g.t,n:g.n||1,raw:1,e:g.e||"right",at:(g.at!=null?g.at:1.5)}); }); } } }
 function olnFoOff(key){ return olnOn() && (+key|0)>ELITE_TOP; }
 function olnHeld(){ const s=META.olnOld; if(typeof s==='number' && isFinite(s) && s>=0) return s|0; let v=null; try{ v=localStorage.getItem('gvt_oln_old'); }catch(e){} return (v!=null && v!=='' && isFinite(+v))? (+v|0) : (META.campaign|0); }
 function olnW3Row(){ OLN.hold++; let T; try{ T=nxTable(); } finally{ OLN.hold--; } const top=campTop(), held=olnHeld();   
@@ -2216463,6 +2216463,86 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.gpc) gpcRig(); }catch(e){} }, 
     var w=cvWorld(ev.clientX,ev.clientY,r); var h=obstacleAt(w.x,w.y);
     ov.style.pointerEvents=h?'auto':'none'; ov.style.cursor=h?'move':'default';
   }, true);
+
+  // --- Wave inspector / editor + Export ---
+  var ADDABLE=['tanrifle','tanmg','crawler','officer','tansniper','tanpistol2','tanshotgun','tanflame','tanmortar','tangrenadier','tanbazooka','tanradio','tanmedic','tancommando','jeep','tankv2','bigtank','skyfighter','giant'];
+  var FRIEND={tanrifle:'Rifleman',tanmg:'M.Gunner',crawler:'Crawler',officer:'Officer',tansniper:'Sniper',tanpistol2:'Turncoat',tanshotgun:'Shotgun',tanflame:'Flame',tanmortar:'Mortar',tangrenadier:'Grenadier',tanbazooka:'Bazooka',tanradio:'Radio',tanmedic:'Medic',tancommando:'Commando',jeep:'Jeep',tankv2:'Tank',bigtank:'Heavy Tank',skyfighter:'Jet',giant:'Giant'};
+  function fname(t){ return FRIEND[t]||t; }
+  function waves(){ return (typeof S==='object'&&S&&S.cfg&&Array.isArray(S.cfg.waves))?S.cfg.waves:null; }
+  function renderWavePanel(){
+    var el=document.getElementById('gvtxWaveBody'); if(!el) return; var W=waves();
+    if(!W){ el.innerHTML='<div style="opacity:.6">enter a level</div>'; return; }
+    var html='';
+    for(var wi=0; wi<W.length; wi++){ var gs=(W[wi].groups||[]);
+      html+='<div style="border-top:1px solid #3a4030;padding:5px 0"><b>Wave '+(wi+1)+'</b> ';
+      for(var gi=0; gi<gs.length; gi++){ var g=gs[gi];
+        html+='<span style="display:inline-flex;align-items:center;gap:2px;margin:2px 4px 2px 0;background:#2b3020;border-radius:5px;padding:1px 3px">'
+          +'<span>'+fname(g.t)+'</span>'
+          +'<button data-act="dec" data-w="'+wi+'" data-g="'+gi+'" style="'+btnS()+'">−</button>'
+          +'<span style="min-width:16px;text-align:center" data-cnt="'+wi+'-'+gi+'">'+(g.n|0)+'</span>'
+          +'<button data-act="inc" data-w="'+wi+'" data-g="'+gi+'" style="'+btnS()+'">+</button>'
+          +'<button data-act="del" data-w="'+wi+'" data-g="'+gi+'" title="remove" style="'+btnS('#5a2e2e')+'">×</button>'
+          +'</span>';
+      }
+      html+='<button data-act="add" data-w="'+wi+'" title="add a unit type to this wave" style="'+btnS('#3a5a2e')+'">+ unit</button></div>';
+    }
+    el.innerHTML=html;
+  }
+  function btnS(bg){ return 'border:0;border-radius:4px;background:'+(bg||'#3a4030')+';color:#eee;font:700 11px/1 system-ui;padding:2px 5px;cursor:pointer;margin:0 1px'; }
+  function waveClick(ev){ var b=ev.target.closest&&ev.target.closest('button[data-act]'); if(!b) return;
+    var W=waves(); if(!W) return; var act=b.getAttribute('data-act'), wi=+b.getAttribute('data-w'), gi=+b.getAttribute('data-g');
+    var wave=W[wi]; if(!wave||!wave.groups) return;
+    if(act==='inc'){ wave.groups[gi].n=(wave.groups[gi].n|0)+1; }
+    else if(act==='dec'){ wave.groups[gi].n=Math.max(0,(wave.groups[gi].n|0)-1); if(wave.groups[gi].n===0) wave.groups.splice(gi,1); }
+    else if(act==='del'){ wave.groups.splice(gi,1); }
+    else if(act==='add'){ var t=prompt('Add which unit to Wave '+(wi+1)+'?\n'+ADDABLE.join(', '), 'tanrifle'); if(t&&ADDABLE.indexOf(t)>=0){ wave.groups.push({f:'solo',t:t,n:3,e:'right',at:1,raw:1,__gvtx:1}); } }
+    renderWavePanel();
+  }
+  function levelExport(){
+    var W=waves(), t=(typeof S==='object'&&S&&S.cfg&&S.cfg.terrain)||{};
+    var n=(typeof S==='object'&&S)?(S.levelN||(S.cfg&&S.cfg.n)||0):0;
+    var ob=[]; (t.rocks||[]).forEach(function(o){ if(o.__gvtx) ob.push({k:'rock',x:Math.round(o.x),y:Math.round(o.y),r:o.r||26,art:o.art||'crate'}); });
+    (t.ponds||[]).forEach(function(o){ if(o.__gvtx) ob.push({k:'pond',x:Math.round(o.x),y:Math.round(o.y),rx:o.rx||46,ry:o.ry||30}); });
+    (t.pits||[]).forEach(function(o){ if(o.__gvtx) ob.push({k:'pit',x:Math.round(o.x),y:Math.round(o.y),r:o.r||40,own:o.own||'tan'}); });
+    var wv=(W||[]).map(function(w){ return (w.groups||[]).filter(function(g){return g.t&&g.t!=='skyfighter'||g.t==='skyfighter';}).map(function(g){ return {t:g.t,n:g.n|0,e:g.e||'right'}; }); });
+    return { level:n, obstacles:ob, waves:wv };
+  }
+  function showExport(){
+    var data=levelExport(); var json=JSON.stringify(data,null,1);
+    var ov=document.getElementById('gvtxExportModal');
+    if(!ov){ ov=document.createElement('div'); ov.id='gvtxExportModal';
+      ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';
+      ov.innerHTML='<div style="background:#1e2217;color:#edeadf;border:1px solid #3a4030;border-radius:10px;padding:14px;max-width:640px;width:90%;font:400 13px/1.4 system-ui">'
+        +'<div style="font-weight:700;margin-bottom:6px">Export this level\'s changes</div>'
+        +'<div style="opacity:.75;margin-bottom:8px">Copy this and send it back so your changes (obstacles + wave counts/units) can be added to the level.</div>'
+        +'<textarea id="gvtxExportText" readonly style="width:100%;height:240px;background:#11140d;color:#cfe;border:1px solid #333;border-radius:6px;font:12px/1.4 ui-monospace,monospace;padding:8px"></textarea>'
+        +'<div style="margin-top:8px;text-align:right"><button id="gvtxExportCopy" style="'+btnS('#3a6ea5')+';padding:6px 12px">Copy</button> <button id="gvtxExportClose" style="'+btnS()+';padding:6px 12px">Close</button></div></div>';
+      document.body.appendChild(ov);
+      ov.addEventListener('click',function(e){ if(e.target===ov) ov.style.display='none'; });
+      ov.querySelector('#gvtxExportClose').onclick=function(){ ov.style.display='none'; };
+      ov.querySelector('#gvtxExportCopy').onclick=function(){ var ta=document.getElementById('gvtxExportText'); ta.select(); try{ navigator.clipboard.writeText(ta.value); }catch(e){ document.execCommand('copy'); } this.textContent='Copied ✓'; var self=this; setTimeout(function(){ self.textContent='Copy'; },1200); };
+    }
+    ov.style.display='flex'; document.getElementById('gvtxExportText').value=json;
+  }
+  function mountWaveUI(){
+    var inPlay=(typeof S==='object'&&S&&S.mode==='play');
+    var box=document.getElementById('gvtxWaveBox');
+    if(!inPlay){ if(box) box.style.display='none'; return; }
+    if(!box){ box=document.createElement('div'); box.id='gvtxWaveBox';
+      box.style.cssText='position:fixed;left:8px;top:120px;z-index:2147483646;width:252px;background:rgba(20,22,18,.9);border:1px solid #3a4030;border-radius:8px;color:#edeadf;font:400 12px/1.3 system-ui;box-shadow:0 2px 10px rgba(0,0,0,.45)';
+      box.innerHTML='<div style="display:flex;gap:4px;padding:6px 8px;align-items:center">'
+        +'<button id="gvtxWaveToggle" style="'+btnS('#4a5a35')+';padding:4px 8px">Waves ▾</button>'
+        +'<button id="gvtxExportBtn" style="'+btnS('#3a6ea5')+';padding:4px 8px">Export</button></div>'
+        +'<div id="gvtxWaveBody" style="padding:0 8px 8px;max-height:46vh;overflow:auto;display:none"></div>';
+      document.body.appendChild(box);
+      var body=box.querySelector('#gvtxWaveBody'); var open=false;
+      box.querySelector('#gvtxWaveToggle').onclick=function(){ open=!open; body.style.display=open?'block':'none'; this.textContent=open?'Waves ▴':'Waves ▾'; if(open) renderWavePanel(); };
+      box.querySelector('#gvtxExportBtn').onclick=showExport;
+      body.addEventListener('click', waveClick);
+    }
+    box.style.display='';
+  }
+  setInterval(mountWaveUI, 800);
 
   // ?lvl=206 in the URL auto-jumps after load.
   function urlJump(){ try{ var m=/[?&]lvl=(\d+)/.exec(location.search); if(m){ var n=+m[1];
