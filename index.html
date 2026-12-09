@@ -2230478,7 +2230478,14 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.xpp) GVT.xpp=function(o){ o=o|
       +'<button id="gvtxGo" style="padding:3px 8px;border:0;border-radius:5px;background:#5a7d3a;color:#fff;font:inherit;cursor:pointer">Go</button>'
       +'<button id="gvtxPrev" title="previous" style="padding:3px 7px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">‹</button>'
       +'<button id="gvtxNext" title="next" style="padding:3px 7px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">›</button>'
-      +'<button id="gvtx80" title="set all characters to 80" style="padding:3px 7px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">@80</button>';
+      +'<span style="width:1px;height:18px;background:#555;margin:0 3px"></span>'
+      +'<span style="opacity:.7" title="level of all your units, heroes and Sarge weapons">UNITS</span>'
+      +'<button id="gvtxRkDn" title="all your units 5 levels lower" style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">−</button>'
+      +'<span id="gvtxRk" data-dsw-keep data-notr style="min-width:24px;text-align:center;font-weight:800;color:#FFD24A">80</span>'
+      +'<button id="gvtxRkUp" title="all your units 5 levels higher" style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">+</button>'
+      +'<span style="width:1px;height:18px;background:#555;margin:0 3px"></span>'
+      +'<span style="opacity:.7">SARGE</span>'
+      +'<select id="gvtxSarge" data-dsw-keep data-notr title="your Sarge\'s weapon (restarts the level)" style="padding:3px 4px;border-radius:5px;border:1px solid #555;background:#111;color:#FFD24A;font:inherit;cursor:pointer"></select>';
     document.body.appendChild(b);
     var inp=b.querySelector('#gvtxLvl');
     function go(n){ n=Math.max(201,Math.min(300,n|0)); inp.value=n; try{ GVTX.level(n); }catch(e){} }
@@ -2230486,7 +2230493,48 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.xpp) GVT.xpp=function(o){ o=o|
     inp.onkeydown=function(e){ if(e.key==='Enter') go(+inp.value); };
     b.querySelector('#gvtxPrev').onclick=function(){ go((+inp.value||206)-1); };
     b.querySelector('#gvtxNext').onclick=function(){ go((+inp.value||206)+1); };
-    b.querySelector('#gvtx80').onclick=function(){ try{ GVTX.all(80); }catch(e){} };
+    // UNITS level: steps of 5 (0-100). Applies to every unit/hero/Sarge weapon, then restarts the level
+    // you're in (after a short pause, so several taps = one restart) so every man uses the new level.
+    var rkT=null;
+    function rkNow(){ try{ if(typeof META==='object' && META && META.up){ var v=META.up.rifleman; if(v==null){ for(var k in META.up){ v=META.up[k]; break; } } if(v!=null) return v|0; } }catch(e){} return 80; }
+    function rkShow(){ var el=b.querySelector('#gvtxRk'); if(el) el.textContent=String(rkNow()); }
+    function rkStep(d){ var cur=rkNow(), n=Math.max(0,Math.min(100, Math.round((cur+d)/5)*5)); if(n===cur && ((d>0 && cur>=100) || (d<0 && cur<=0))) return;
+      try{ setAll(n); }catch(e){} rkShow();
+      clearTimeout(rkT); rkT=setTimeout(function(){ try{ if(typeof S==='object' && S && S.mode==='play' && (S.levelN|0)>0){ var lv=S.levelN|0; GVTX.level(lv);
+            S.floats && S.floats.push({x:W/2, y:120, txt:'YOUR UNITS: LEVEL '+rkNow(), t:0, col:'#FFD24A'}); } }catch(e){} }, 700); }
+    b.querySelector('#gvtxRkDn').onclick=function(){ rkStep(-5); };
+    b.querySelector('#gvtxRkUp').onclick=function(){ rkStep(5); };
+    rkShow(); setInterval(rkShow, 1500);
+    // SARGE weapon dropdown (Skylar 12/9): same as the menu's equip (META.sargeWeapon + saveMeta), then restart the level.
+    var sel=b.querySelector('#gvtxSarge');
+    function sgUnlockAll(){ try{ if(!Array.isArray(META.sargeUnlocked)) return; var ch=0;
+      // THE SHIELD is locked live (50 Gauntlet wins or the secret code SHIELD). Redeem the code for testers, and lift the lock this session.
+      try{ if(typeof DSH==='object' && DSH && DSH.on){ if(!META.slkKey){ META.slkKey=1; ch=1; } if(DSH.slk){ DSH.slk=0; if(SARGE_ORDER.indexOf(DSH.wk)<0) SARGE_ORDER.push(DSH.wk); } } }catch(e){} SARGE_ORDER.forEach(function(w){ if(w!=='pistol' && w!=='commander' && META.sargeUnlocked.indexOf(w)<0){ META.sargeUnlocked.push(w); ch=1; } }); if(ch) saveMeta(); }catch(e){} }
+    function sgList(){ sgUnlockAll(); try{ return SARGE_ORDER.filter(function(w){ try{ return w==='pistol' || wkOwned(w); }catch(e){ return true; } }); }catch(e){ return []; } }
+    function sgName(w){ try{ var n=(SARGE_WEAPONS[w]||{}).name; return n? String(n) : w; }catch(e){ return w; } }
+    function sgFill(){ if(document.activeElement===sel) return; var L=sgList(), cur=''; try{ cur=META.sargeWeapon||'pistol'; }catch(e){}
+      var sig=L.join(',')+'|'+cur; if(sel.__sig===sig) return; sel.__sig=sig;
+      sel.innerHTML=L.map(function(w){ return '<option value="'+w+'"'+(w===cur?' selected':'')+'>'+sgName(w)+'</option>'; }).join(''); }
+    // The Sarge's right-side abilities are his weapon's Lab parts (LAB_ARM family). Switching weapons swaps the
+    // equipped parts: the old weapon's set is remembered per weapon, the new weapon's set is restored, or on first
+    // use every owned part of that family is equipped (rival pairs: the first pick below). Lab equip = push + enhExclude.
+    var SG_PREF={ dualgun:'dualgun', smuggler:'dualgun', unarmed:'eldersaber', eldersaber:'eldersaber', flameblade:'flameblade', iceblade:'flameblade', outlawsniper:'outlawsniper', stakeshot:'outlawsniper' };
+    function sgArmOf(w){ try{ return SG_ARM[w]||null; }catch(e){ return null; } }
+    function sgIsArmPart(id){ try{ return !!(LAB_ARM[id] && ENH_INFO[id] && ENH_INFO[id].unit==='sarge'); }catch(e){ return false; } }
+    function sgLoadout(fromW, toW){ try{ if(!META.enh || !Array.isArray(META.enh.on)) return;
+      var mem={}; try{ mem=JSON.parse(localStorage.getItem('gvtx_sgkit')||'{}')||{}; }catch(e){ mem={}; }
+      var fa=sgArmOf(fromW), ta=sgArmOf(toW);
+      if(fa) mem[fromW]=META.enh.on.filter(function(id){ return LAB_ARM[id]===fa; });
+      META.enh.on=META.enh.on.filter(function(id){ return !sgIsArmPart(id); });
+      if(ta){ var want=Array.isArray(mem[toW])? mem[toW].filter(function(id){ return enhOwns(id) && LAB_ARM[id]===ta; }) : null;
+        if(!want){ want=ENH_ORDER.filter(function(id){ if(!(sgIsArmPart(id) && LAB_ARM[id]===ta && enhOwns(id))) return false; var rv=(typeof ENH_RIVAL==='object')? ENH_RIVAL[id] : null; return !rv || (SG_PREF[id]||id)===id; }); }
+        want.forEach(function(id){ if(META.enh.on.indexOf(id)<0){ META.enh.on.push(id); try{ enhExclude(id); }catch(e){} } }); }
+      try{ localStorage.setItem('gvtx_sgkit', JSON.stringify(mem)); }catch(e){}
+    }catch(e){} }
+    sel.onchange=function(){ var w=sel.value; try{ if(w!=='pistol' && !wkOwned(w)) return; var was=META.sargeWeapon||'pistol'; META.sargeWeapon=w; sgLoadout(was, w); saveMeta(); }catch(e){ return; }
+      sel.blur(); sel.__sig=null; sgFill();
+      try{ if(typeof S==='object' && S && S.mode==='play' && (S.levelN|0)>0){ GVTX.level(S.levelN|0); S.floats && S.floats.push({x:W/2, y:150, txt:'SARGE: '+sgName(w), t:0, col:'#FFD24A'}); } }catch(e){} };
+    sgFill(); setInterval(sgFill, 1500);
   }
   // --- Dev deploy strip: every unit + vehicle, DRAG onto the field, charges dog tags ---
   function devCost(type){ try{ return (type==='sarge')?0:((typeof COSTS==='object'&&COSTS[type])||0); }catch(e){ return 0; } }
