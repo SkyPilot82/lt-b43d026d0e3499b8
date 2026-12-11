@@ -2521751,6 +2521751,19 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.jofb) GVT.jofb=jofbRead; }catc
       return 0; }catch(e){ return 0; } }
   function elvMut(){ if(!ED.elv) ED.elv={ all:null, k:{}, c:{} }; var r=ED.elv; delete r.src; r.k=r.k||{}; r.c=r.c||{}; return r; }
   function elvDone(){ if(ED && ED.elv && elvEmpty(ED.elv)) ED.elv=null; elvSweep(); elvRender(1); edSync(); }
+  // THE LEVEL AS IT PLAYS NOW (Skylar 12/11): with no number set, a kind plays its own HP on this level; show the enemy level whose
+  // Battlegrounds HP is nearest that (HP steps every 10 levels), so the slider and each kind's box start where the level really is.
+  function elvHpTab(t){ var T=ELV.ht||(ELV.ht={}); if(!T[t]){ var a=[]; for(var L=0;L<=100;L++) a.push(elvHp(t,L)); T[t]=a; } return T[t]; }
+  function elvOwnCalc(t){ try{ var d=FDEF[t], c=S.cfg; if(!d || !(d.hp>0) || !c) return null; var m=S.rival? S.rival.mod : {};   // spawnFoe's own HP rule
+      var hpm=(d.boss? (1+(c.hpMul-1)*(c.bossF!=null? c.bossF : 0.5)) : c.hpMul)*(c.hpX||1)*(c.befHpX||1);
+      return Math.round(d.hp*hpm*(m.hp||1)*((t==='tanrifle' && c.rifleHpX>0)? c.rifleHpX : 1)); }catch(e){ return null; } }
+  function elvEquiv(t){ if(!ELV_SRC[t]) return null; var own=elvOwnCalc(t); if(own==null) return null; var a=elvHpTab(t), best=null, bd=1e9;
+    for(var L=0;L<=100;L++){ var h=a[L]; if(h==null) continue; var dd=Math.abs(h-own); if(dd<bd){ bd=dd; best=L; } }
+    var over=(a[100]!=null && own>a[100]*1.1); return (best==null)? null : { L:over? 100 : best, own:own, over:over }; }
+  function elvEqTxt(e){ return e? '≈'+e.L+(e.over? '+' : '') : '—'; }
+  // the level's main number when none is set: its most numerous man's (the rifleman's when he is there)
+  function elvEquivMain(){ var cnt={}; try{ (S.cfg.waves||[]).forEach(function(w){ (w.groups||[]).forEach(function(g){ var s=ELV_SRC[g.t]; if(s && (s.u||s.w)) cnt[g.t]=(cnt[g.t]||0)+(g.n|0)+(g.escort|0); }); }); }catch(e){}
+    var ks=Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; }); if(!ks.length) return null; var e=elvEquiv(cnt.tanrifle? 'tanrifle' : ks[0]); return e? e.L : null; }
   function elvSet(L, type){ if(!ED || ED.dead) return null; var r=elvMut(); L=elvClamp(L);
     if(type){ if(!ELV_SRC[type]) return null; if(L==null) delete r.k[type]; else r.k[type]=L; }
     else if(r.all==null && L!=null && Object.keys(r.k).length){ for(var t in r.k) r.k[t]=L; }   // a level that levels only some kinds (201-230: the men): the main number moves those kinds together; the rest keep their own numbers
@@ -2521844,24 +2521857,26 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.jofb) GVT.jofb=jofbRead; }catc
     tg.onclick=function(){ open=!open; fb.style.display=open?'block':'none'; elvRender(1); }; tg.__open=function(){ return open; };
     var all=fb.querySelector('#gvtxElvAll');
     all.oninput=function(){ elvSet(+this.value); };
-    fb.querySelector('#gvtxElvM5').onclick=function(){ var v=elvMain(elvRow(elvN())); elvSet((v!=null? v : elvUnits())-5); };
-    fb.querySelector('#gvtxElvP5').onclick=function(){ var v=elvMain(elvRow(elvN())); elvSet((v!=null? v : elvUnits())+5); };
+    var now=function(){ var v=elvMain(elvRow(elvN())); if(v==null) v=elvEquivMain(); return (v!=null)? v : elvUnits(); };
+    fb.querySelector('#gvtxElvM5').onclick=function(){ elvSet(now()-5); };
+    fb.querySelector('#gvtxElvP5').onclick=function(){ elvSet(now()+5); };
     fb.querySelector('#gvtxElvEq').onclick=function(){ elvSet(elvUnits()); };
     fb.querySelector('#gvtxElvOff').onclick=elvOff;
     fb.addEventListener('change', function(ev){ var i=ev.target; if(!i || !i.getAttribute) return; var t=i.getAttribute('data-elvk'); if(t){ elvSet(i.value===''? null : +i.value, t); return; }
       var c=i.getAttribute('data-elvc'), fld=i.getAttribute('data-f'); if(c && fld){ if(fld==='hp') elvSetC(c, i.value===''? null : +i.value, undefined); else elvSetC(c, undefined, i.value===''? null : +i.value); } });
   }
-  function elvRender(force){ var tg=document.getElementById('gvtxElvToggle'); if(!tg) return; var n=elvN(), r=elvRow(n), all=elvMain(r), part=!!(r && r.all==null && all!=null), kn=r? Object.keys(r.k||{}).length+Object.keys(r.c||{}).length : 0;
+  function elvRender(force){ var tg=document.getElementById('gvtxElvToggle'); if(!tg) return; var n=elvN(), r=elvRow(n), all=elvMain(r), part=!!(r && r.all==null && all!=null), kn=r? Object.keys(r.k||{}).length+Object.keys(r.c||{}).length : 0, eqm=(all==null && n)? elvEquivMain() : null;
     var open=tg.__open? tg.__open() : false;
-    tg.textContent='Enemy LVL '+(all!=null? all : (kn? '·' : 'OFF'))+((kn && !part)? '*' : '')+(open?' ▴':' ▾'); tg.style.background=(all!=null||kn)? '#a5622e' : '#5a4a2e';
+    tg.textContent='Enemy LVL '+(all!=null? all : (kn? '·' : (eqm!=null? '≈'+eqm : 'OFF')))+((kn && !part)? '*' : '')+(open?' ▴':' ▾'); tg.style.background=(all!=null||kn)? '#a5622e' : '#5a4a2e';
     if(!open) return;
-    var v=document.getElementById('gvtxElvV'); if(v) v.textContent=(all!=null)? ('LEVEL '+all+(part? ' · the leveled kinds' : '')+(r && r.src && r.src!=='your change'? ' ('+r.src+')' : '')) : 'OFF · the level\'s own numbers';
-    var sl=document.getElementById('gvtxElvAll'); if(sl && document.activeElement!==sl){ sl.value=(all!=null)? all : elvUnits(); sl.style.opacity=(all!=null)? '1' : '0.45'; }
+    var v=document.getElementById('gvtxElvV'); if(v) v.textContent=(all!=null)? ('LEVEL '+all+(part? ' · the leveled kinds' : '')+(r && r.src && r.src!=='your change'? ' ('+r.src+')' : '')) : ('OFF · the level\'s own numbers'+(eqm!=null? ' (≈ level '+eqm+')' : ''));
+    var sl=document.getElementById('gvtxElvAll'), noLv=!elvKinds().some(function(t){ return ELV_SRC[t]; }); if(sl){ sl.disabled=noLv; ['gvtxElvM5','gvtxElvP5','gvtxElvEq'].forEach(function(id){ var b=document.getElementById(id); if(b) b.disabled=noLv; }); }
+    if(sl && noLv){ sl.style.opacity='0.25'; var v2=document.getElementById('gvtxElvV'); if(v2) v2.textContent='no enemy here takes a level'; }
+    else if(sl && document.activeElement!==sl){ sl.value=(all!=null)? all : (eqm!=null? eqm : elvUnits()); sl.style.opacity=(all!=null)? '1' : (eqm!=null? '0.8' : '0.45'); }
     var ks=elvKinds(), tw=ks.filter(function(t){ return ELV_SRC[t]; }), cu=ks.filter(function(t){ return elvIsCustom(t); }), no=ks.filter(function(t){ return !ELV_SRC[t] && !elvIsCustom(t); });
-    Object.keys((r&&r.k)||{}).forEach(function(t){ if(tw.indexOf(t)<0 && ELV_SRC[t]) tw.push(t); });
     Object.keys((r&&r.c)||{}).forEach(function(t){ if(cu.indexOf(t)<0 && elvIsCustom(t)) cu.push(t); });
     var tab=document.getElementById('gvtxElvTab'), cus=document.getElementById('gvtxElvCus'); if(!tab || !cus) return;
-    var sig=n+'|'+tw.join(',')+'|'+cu.join(',')+'|'+all+'|'+JSON.stringify((r&&r.k)||{})+'|'+JSON.stringify((r&&r.c)||{});
+    var sig=n+'|'+tw.join(',')+'|'+cu.join(',')+'|'+all+'|'+eqm+'|'+JSON.stringify((r&&r.k)||{})+'|'+JSON.stringify((r&&r.c)||{});
     var foc=document.activeElement && document.activeElement.getAttribute && (document.activeElement.getAttribute('data-elvk') || document.activeElement.getAttribute('data-elvc'));
     if(!force && sig===ELV.sig) return; if(foc && !force) return; ELV.sig=sig;
     var inS='padding:1px 2px;border-radius:4px;border:1px solid #555;background:#111;color:#EDEADF;font:inherit';
@@ -2521870,11 +2521885,11 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.jofb) GVT.jofb=jofbRead; }catc
     tw.forEach(function(t){ var own=(r && r.k && r.k[t]!=null)? r.k[t] : '', L=elvOf(t, n), hp=(L!=null)? elvHp(t, L) : null, hit=(L!=null)? elvDmg(t, L) : null, s=ELV_SRC[t];
       var from=ELV_FROM[t] || ('the green '+(s.u||'')), tip=t+' = '+from+((s.v||s.p) && L!=null? ' at '+elvTier(L)+' plates' : '');
       h+='<span data-notr title="'+tip+'">'+(ELV_NAME[t]||t)+'</span>'
-        +'<input data-notr data-elvk="'+t+'" type="number" min="0" max="100" step="1" value="'+own+'" placeholder="'+(all!=null? all : '—')+'" style="width:36px;'+inS+'">'
-        +'<span data-notr style="text-align:right">'+(hp!=null? hp : '<span style="opacity:.5">own</span>')+'</span>'
+        +'<input data-notr data-elvk="'+t+'" type="number" min="0" max="100" step="1" value="'+own+'" placeholder="'+(r && r.all!=null? r.all : elvEqTxt(elvEquiv(t)))+'" title="'+(L!=null? 'level '+L : 'no number: plays its own HP on this level, about level '+elvEqTxt(elvEquiv(t)).slice(1))+'" style="width:36px;'+inS+'">'
+        +'<span data-notr style="text-align:right">'+(hp!=null? hp : '<span style="opacity:.6" title="its own HP on this level">'+(elvOwnCalc(t)!=null? elvOwnCalc(t) : 'own')+'</span>')+'</span>'
         +'<span data-notr style="text-align:right"'+(ELV_KNOCK[t]? ' title="its hits are knockdowns in the campaign, as in the game: the level sets its HP"' : '')+'>'+(ELV_KNOCK[t]? '<span style="opacity:.75">knock</span>' : (hit!=null? (hit>0? hit.toFixed(2) : '—') : '<span style="opacity:.5">own</span>'))+'</span>'; });
     h+='</div>';
-    if(!tw.length) h='<div data-notr style="opacity:.6">no leveled enemy on this level</div>';
+    if(!tw.length) h='<div data-notr style="opacity:.75">No enemy on this level takes a level: Wyatt\'s list covers the tan army (and the jet). Dinos, yetis, outlaws, bears, gnomes and the like keep their own numbers; a boss can be typed in below.</div>';
     tab.innerHTML=h;
     var hc='';
     if(cu.length){ hc='<div data-notr style="margin-top:6px;opacity:.8;font-size:11px">Typed in (HP · a hit):</div><div data-notr style="display:grid;grid-template-columns:1fr 54px 44px;gap:2px 4px;align-items:center;font-size:11px">';
