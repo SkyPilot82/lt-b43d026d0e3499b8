@@ -2521385,7 +2521385,10 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.jofb) GVT.jofb=jofbRead; }catc
   }
   // keep the Erase button highlighted while eraser mode is on
   function refreshEraseBtn(){ var b=document.getElementById('gvtxEraseBtn'); if(b){ b.style.background=ERASER?'#b06a3a':'#3a3f33'; b.style.color=ERASER?'#fff':'#ddd'; } }
-  setInterval(function(){ mountObstacleStrip(); refreshEraseBtn(); }, 1200);
+  function placeObstStrip(){ try{ var o=document.getElementById('gvtxObst'), j=document.getElementById('gvtxBox'); if(!o || !j || j.style.display==='none') return;
+    var r=j.getBoundingClientRect(); if(r.height) o.style.bottom=Math.round(innerHeight-r.top+6)+'px'; }catch(e){} }
+  setInterval(function(){ mountObstacleStrip(); placeObstStrip(); refreshEraseBtn(); }, 1200);
+  window.addEventListener('resize', placeObstStrip);
 
   // --- Move placed obstacles, and the eraser ---
   var ERASER=false;
@@ -2521889,24 +2521892,31 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.jofb) GVT.jofb=jofbRead; }catc
     var box=document.getElementById('gvtxWaveBox');
     if(!inPlay){ if(box) box.style.display='none'; return; }
     if(!box){ box=document.createElement('div'); box.id='gvtxWaveBox'; box.setAttribute('data-notr','1'); box.setAttribute('data-dsw-keep','1');
-      box.style.cssText='position:fixed;left:8px;top:120px;z-index:2147483646;width:252px;background:rgba(20,22,18,.9);border:1px solid #3a4030;border-radius:8px;color:#edeadf;font:400 12px/1.3 system-ui;box-shadow:0 2px 10px rgba(0,0,0,.45)';
-      box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;align-items:center">'
+      box.style.cssText='position:fixed;left:8px;top:120px;z-index:2147483646;width:252px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:rgba(20,22,18,.9);border:1px solid #3a4030;border-radius:8px;color:#edeadf;font:400 12px/1.3 system-ui;box-shadow:0 2px 10px rgba(0,0,0,.45)';
+      box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;align-items:center;position:sticky;top:0;z-index:1;background:rgb(24,27,21);border-radius:8px 8px 0 0">'
         +'<button id="gvtxWaveToggle" style="'+btnS('#4a5a35')+';padding:4px 8px">Waves ▾</button>'
         +'<button id="gvtxExportBtn" title="every level you changed, in one file" style="'+btnS('#3a6ea5')+';padding:4px 8px">Export</button>'
         +(ED_LOCAL? '<button id="gvtxImportBtn" title="read exported files into the game" style="'+btnS('#3a5a6e')+';padding:4px 8px">Import</button>' : '')
         +'<button id="gvtxElvToggle" data-notr style="'+btnS('#5a4a2e')+';padding:4px 8px">Enemy LVL ▾</button></div>'
-        +'<div id="gvtxElvBody" data-notr style="padding:0 8px 8px;display:none;max-height:min(52vh, calc(100vh - 230px));overflow:auto">'+elvBodyHTML()+'</div>'
-        +'<div id="gvtxWaveBody" style="padding:0 8px 8px;max-height:46vh;overflow:auto;display:none"></div>';
+        +'<div id="gvtxElvBody" data-notr style="padding:0 8px 8px;display:none">'+elvBodyHTML()+'</div>'
+        +'<div id="gvtxWaveBody" style="padding:0 8px 8px;display:none"></div>';
       document.body.appendChild(box);
       var body=box.querySelector('#gvtxWaveBody'); var open=false;
-      box.querySelector('#gvtxWaveToggle').onclick=function(){ open=!open; body.style.display=open?'block':'none'; this.textContent=open?'Waves ▴':'Waves ▾'; if(open) renderWavePanel(); };
+      box.querySelector('#gvtxWaveToggle').onclick=function(){ open=!open; body.style.display=open?'block':'none'; this.textContent=open?'Waves ▴':'Waves ▾'; if(open){ renderWavePanel(); fitLeftBox(); var hd=box.firstChild; box.scrollTop=Math.max(0, body.offsetTop-(hd? hd.offsetHeight : 0)); } };
       box.querySelector('#gvtxExportBtn').onclick=showExport; if(ED_LOCAL) box.querySelector('#gvtxImportBtn').onclick=showImport; edCountShow();
       body.addEventListener('click', waveClick);
       elvMount(box);
     }
-    box.style.display=''; elvRender(0);
+    box.style.display=''; elvRender(0); fitLeftBox();
   }
   setInterval(mountWaveUI, 800);
+  // keep the left box on screen: below the top deploy strip where they overlap, above the obstacle strip / bottom bar; it scrolls inside
+  function fitLeftBox(){ try{ var box=document.getElementById('gvtxWaveBox'); if(!box || box.style.display==='none') return;
+    var vis=function(id){ var e=document.getElementById(id); if(!e || e.style.display==='none') return null; var r=e.getBoundingClientRect(); return (r.width && r.height)? r : null; };
+    var top=120, dp=vis('gvtxDeploy'); if(dp && dp.left<268 && dp.bottom+6>top) top=Math.round(dp.bottom+6);
+    var floor=innerHeight; ['gvtxObst','gvtxBox'].forEach(function(id){ var r=vis(id); if(r && r.left<268) floor=Math.min(floor, r.top); });
+    box.style.top=top+'px'; box.style.maxHeight=Math.max(140, floor-top-8)+'px'; }catch(e){} }
+  window.addEventListener('resize', fitLeftBox);
 
   // SHOW COMBAT NUMBERS on by default for testers (Skylar 12/8). Set once per browser so a tester can still turn it off.
   (function cbnDefault(){ var tries=0; var t=setInterval(function(){ tries++;
