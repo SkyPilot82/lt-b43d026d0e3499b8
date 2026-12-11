@@ -2521750,8 +2521750,12 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.jofb) GVT.jofb=jofbRead; }catc
   function elvDone(){ if(ED && ED.elv && elvEmpty(ED.elv)) ED.elv=null; elvSweep(); elvRender(1); edSync(); }
   function elvSet(L, type){ if(!ED || ED.dead) return null; var r=elvMut(); L=elvClamp(L);
     if(type){ if(!ELV_SRC[type]) return null; if(L==null) delete r.k[type]; else r.k[type]=L; }
+    else if(r.all==null && L!=null && Object.keys(r.k).length){ for(var t in r.k) r.k[t]=L; }   // a level that levels only some kinds (201-230: the men): the main number moves those kinds together; the rest keep their own numbers
     else r.all=L;
     elvDone(); return ED.elv; }
+  // the number the main slider shows: the level for all kinds, else the one level every leveled kind shares
+  function elvMain(r){ if(!r) return null; if(r.all!=null) return r.all; var ks=Object.keys(r.k||{}); if(!ks.length) return null; var v=r.k[ks[0]];
+    for(var i=1;i<ks.length;i++) if(r.k[ks[i]]!==v) return null; return v; }
   function elvSetC(type, hp, dmg){ if(!ED || ED.dead || !elvIsCustom(type)) return null; var r=elvMut(), c=r.c[type]||{};
     if(hp!==undefined) c.hp=elvNum(hp, 1e6); if(dmg!==undefined) c.dmg=elvNum(dmg, 1e4);
     if(c.hp==null) delete c.hp; if(c.dmg==null) delete c.dmg; if(Object.keys(c).length) r.c[type]=c; else delete r.c[type];
@@ -2521832,23 +2521836,23 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.jofb) GVT.jofb=jofbRead; }catc
       +'<div data-notr id="gvtxElvTab"></div>'
       +'<div data-notr id="gvtxElvCus"></div>'
       +'<div data-notr id="gvtxElvNo" style="opacity:.7;margin-top:5px;font-size:11px"></div>'
-      +'<div data-notr style="opacity:.55;margin-top:6px;font-size:10.5px">Each enemy takes its source\'s Battlegrounds stats at this level (a man\'s; Sarge\'s iron; a machine\'s garage, the level buying its plates). A kind\'s own box overrides the level (blank = the level). Knockdowns stay knockdowns. The giant and the bosses: type their HP and a hit; their blows then take that much HP. Kept with this level\'s other changes; Export, Import and Save level carry it.</div></div>'; }
+      +'<div data-notr style="opacity:.55;margin-top:6px;font-size:10.5px">Each enemy takes its source\'s Battlegrounds stats at this level (a man\'s; Sarge\'s iron; a machine\'s garage, the level buying its plates). A kind\'s own box overrides the level (blank = the level). On a level that levels only some kinds (201-230: the men), the slider moves those kinds and the rest keep their own numbers. Knockdowns stay knockdowns. The giant and the bosses: type their HP and a hit; their blows then take that much HP. Kept with this level\'s other changes; Export, Import and Save level carry it.</div></div>'; }
   function elvMount(box){ var fb=box.querySelector('#gvtxElvBody'); var open=false; var tg=box.querySelector('#gvtxElvToggle');
     tg.onclick=function(){ open=!open; fb.style.display=open?'block':'none'; elvRender(1); }; tg.__open=function(){ return open; };
     var all=fb.querySelector('#gvtxElvAll');
     all.oninput=function(){ elvSet(+this.value); };
-    fb.querySelector('#gvtxElvM5').onclick=function(){ var r=elvRow(elvN()), v=(r && r.all!=null)? r.all : elvUnits(); elvSet(v-5); };
-    fb.querySelector('#gvtxElvP5').onclick=function(){ var r=elvRow(elvN()), v=(r && r.all!=null)? r.all : elvUnits(); elvSet(v+5); };
+    fb.querySelector('#gvtxElvM5').onclick=function(){ var v=elvMain(elvRow(elvN())); elvSet((v!=null? v : elvUnits())-5); };
+    fb.querySelector('#gvtxElvP5').onclick=function(){ var v=elvMain(elvRow(elvN())); elvSet((v!=null? v : elvUnits())+5); };
     fb.querySelector('#gvtxElvEq').onclick=function(){ elvSet(elvUnits()); };
     fb.querySelector('#gvtxElvOff').onclick=elvOff;
     fb.addEventListener('change', function(ev){ var i=ev.target; if(!i || !i.getAttribute) return; var t=i.getAttribute('data-elvk'); if(t){ elvSet(i.value===''? null : +i.value, t); return; }
       var c=i.getAttribute('data-elvc'), fld=i.getAttribute('data-f'); if(c && fld){ if(fld==='hp') elvSetC(c, i.value===''? null : +i.value, undefined); else elvSetC(c, undefined, i.value===''? null : +i.value); } });
   }
-  function elvRender(force){ var tg=document.getElementById('gvtxElvToggle'); if(!tg) return; var n=elvN(), r=elvRow(n), all=r? r.all : null, kn=r? Object.keys(r.k||{}).length+Object.keys(r.c||{}).length : 0;
+  function elvRender(force){ var tg=document.getElementById('gvtxElvToggle'); if(!tg) return; var n=elvN(), r=elvRow(n), all=elvMain(r), part=!!(r && r.all==null && all!=null), kn=r? Object.keys(r.k||{}).length+Object.keys(r.c||{}).length : 0;
     var open=tg.__open? tg.__open() : false;
-    tg.textContent='Enemy LVL '+(all!=null? all : (kn? '·' : 'OFF'))+(kn? '*' : '')+(open?' ▴':' ▾'); tg.style.background=(all!=null||kn)? '#a5622e' : '#5a4a2e';
+    tg.textContent='Enemy LVL '+(all!=null? all : (kn? '·' : 'OFF'))+((kn && !part)? '*' : '')+(open?' ▴':' ▾'); tg.style.background=(all!=null||kn)? '#a5622e' : '#5a4a2e';
     if(!open) return;
-    var v=document.getElementById('gvtxElvV'); if(v) v.textContent=(all!=null)? ('LEVEL '+all+(r && r.src && r.src!=='your change'? ' ('+r.src+')' : '')) : 'OFF · the level\'s own numbers';
+    var v=document.getElementById('gvtxElvV'); if(v) v.textContent=(all!=null)? ('LEVEL '+all+(part? ' · the leveled kinds' : '')+(r && r.src && r.src!=='your change'? ' ('+r.src+')' : '')) : 'OFF · the level\'s own numbers';
     var sl=document.getElementById('gvtxElvAll'); if(sl && document.activeElement!==sl){ sl.value=(all!=null)? all : elvUnits(); sl.style.opacity=(all!=null)? '1' : '0.45'; }
     var ks=elvKinds(), tw=ks.filter(function(t){ return ELV_SRC[t]; }), cu=ks.filter(function(t){ return elvIsCustom(t); }), no=ks.filter(function(t){ return !ELV_SRC[t] && !elvIsCustom(t); });
     Object.keys((r&&r.k)||{}).forEach(function(t){ if(tw.indexOf(t)<0 && ELV_SRC[t]) tw.push(t); });
