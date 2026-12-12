@@ -197011,7 +197011,7 @@ function sqPushWave(n,remote){
   
   
   const breath=(w.boss && !w.piece)? 1.6 : 0;
-  for(const g of w.groups) S.queue.push(Object.assign({},g,{at:S.waveT+(g.at||0)+breath}));
+  for(const g of mwaLink(w.groups.map(g=>Object.assign({},g,{at:S.waveT+(g.at||0)+breath})))) S.queue.push(g);
   if(w.herd && !S.bf) campHerdArm(w);   
   S.wave=n; S.waveActive=true;
   if(!S.bf) oc8Wave(n,w);   
@@ -338393,7 +338393,7 @@ function knockKill(u,quiet){
 function spawnWave(remote){
   if(S.wave>=S.cfg.waves.length||S.waveActive) return;
   const w=S.cfg.waves[S.wave];
-  S.queue = w.groups.map(g=>Object.assign({},g));
+  S.queue = mwaLink(w.groups.map(g=>Object.assign({},g)));
   if(w.boss){ if(!gmyOn()) sbSay(w.name); } else S.ann={ txt:tf('WAVE %1 · %2!', S.wave+1, t(w.name)), t:2.6 };       
   S.wave++; S.waveActive=true; S.waveT=0; S.interT=0; S.drag=null; SFX.horn();
   
@@ -338718,7 +338718,7 @@ function egsDrawDrop(e,k){ const p=Math.max(0,Math.min(1,k)), gx=e.x0+(e.x-e.x0)
   for(let j=1;j<=3;j++){ const q=p-0.07*j; if(q<=0) break; const hq=top*4*q*(1-q); cx.globalAlpha=0.5-0.13*j; cx.fillStyle='#FFB347'; cx.beginPath(); cx.arc(e.x0+(e.x-e.x0)*q, e.y0+(e.y-e.y0)*q-hq-w*0.4, 3.4-0.6*j, 0, 7); cx.fill(); }   
   { const gx9=gx, gy9=gy-hy-w*0.42, R9=w*0.7, G9=cx.createRadialGradient(gx9,gy9,0,gx9,gy9,R9); G9.addColorStop(0,'rgba(255,190,90,0.55)'); G9.addColorStop(0.55,'rgba(255,140,50,0.22)'); G9.addColorStop(1,'rgba(255,110,40,0)'); cx.globalAlpha=1; cx.fillStyle=G9; cx.beginPath(); cx.arc(gx9,gy9,R9,0,7); cx.fill(); }   
   cx.globalAlpha=1; drawSprite('eggling', gx, gy-hy, w, (e.spin||0)*(1-p), 0, foeImg('eggling')); cx.restore(); }
-function spawnGroup(g,wk9){   
+var MWA={n:0}; const MWA_HEAD={column:1,line:1,push:1,redcoat:1,vee:1,crescent:1,creep:1,pincer:1}, MWA_KID={column:1,line:1,push:1,redcoat:1,wedge:1,vee:1,crescent:1,pincer:1,convoy:1,creep:1,guerrilla:1,solo:1}; /* MARCH WITH THE GROUP ABOVE (Skylar 12/12): a wave group with mwa:1 marches in the formation of the group above it (a chain of them joins the same one), so different units can share one formation. The head keeps its shape, entry side and start time; seats fill FRONT FIRST in list order (the head's men, then each joined group's), and each man keeps his own group's hp/speed/kit/size settings. Only laid-out shapes take others (column line push redcoat vee crescent creep pincer); after a wedge/convoy/guerrilla/solo/spout/boss/special head a joined group marches on its own. Flyers and bosses never join. The block marches at its slowest man's pace. */ function mwaLink(Q){ MWA.calls=(MWA.calls|0)+1; try{ let H=null; for(const g of Q){ const d=(typeof FDEF==='object' && FDEF[g.t])||{}; if(g.mwa && H && MWA_HEAD[H.f||'column'] && MWA_KID[g.f||'column'] && !d.fly && !d.boss){ g.at=H.at; g.e=H.e; Object.defineProperty(g,'mwaOf',{ value:H, writable:true, configurable:true, enumerable:false }); if(!H.mwaKids) Object.defineProperty(H,'mwaKids',{ value:[], writable:true, configurable:true, enumerable:false }); H.mwaKids.push(g); } else H=g; } }catch(e){ MWA.err=String(e && e.message || e); } return Q; } function mwaMerge(H){ const T=[], G=[], add=g=>{ const n=Math.max(0,g.n|0); for(let i=0;i<n;i++){ T.push(g.t); G.push(g); } }; add(H); for(const k of H.mwaKids) add(k); const o=Object.assign({}, H, { n:T.length, mixT:T, mixG:G }); if(H.mwaKids.some(k=>k.officer)) o.officer=true; if(H.mwaKids.some(k=>k.radio)) o.radio=true; delete o.mwaKids; delete o._mwaDone; MWA.n++; return o; } function mwaSeat(g,L){ if(!g.mixT || L.length!==g.mixT.length) return; const ord=L.map((o,i)=>i).sort((a,b)=>(L[b].fx-L[a].fx)||(Math.abs(L[a].fy)-Math.abs(L[b].fy))||(L[a].fy-L[b].fy)); ord.forEach((si,k)=>{ L[si].t=g.mixT[k]; L[si].g9=g.mixG[k]; }); } function spawnGroup(g,wk9){ if(g && g._mwaDone) return; if(g && g.mwaOf){ if(g.mwaOf._mwaDone) return; g=g.mwaOf; } if(g && g.mwaKids && g.mwaKids.length){ g._mwaDone=1; for(const k of g.mwaKids) k._mwaDone=1; g=mwaMerge(g); }    
   if(S.coop && !S.bf){ const q0=(S.foeSeq||{}); let h=2166136261>>>0;
     const t=(S.levelN|0)+':'+(wk9!=null? String(wk9) : (S.wave|0))+':'+String(g.t||'')+':'+((q0[g.t]|0)+1)+':'+String(g.f||'')+':'+String(g.e||'')+':'+(g.n|0);
     for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
@@ -338854,8 +338854,8 @@ function spawnGroup9(g){
   
   if(g.f==='pincer'){
     const h=Math.ceil(g.n/2);
-    spawnGroup(Object.assign({},g,{f:'column',n:h,e:'right-top'}));
-    if(g.n>h) spawnGroup(Object.assign({},g,{f:'column',n:g.n-h,e:'right-bottom',officer:0,radio:0,elite:0}));
+    spawnGroup(Object.assign({},g,{f:'column',n:h,e:'right-top'},g.mixT? {mixT:g.mixT.slice(0,h), mixG:g.mixG.slice(0,h)} : {}));
+    if(g.n>h) spawnGroup(Object.assign({},g,{f:'column',n:g.n-h,e:'right-bottom',officer:0,radio:0,elite:0},g.mixT? {mixT:g.mixT.slice(h), mixG:g.mixG.slice(h)} : {}));
     return;
   }
   
@@ -338958,7 +338958,7 @@ function spawnGroup9(g){
   else if(g.f==='push'){
     for(let i=0;i<g.n;i++) list.push({t:g.t, fx:-(i%2)*34, fy:(i-(g.n-1)/2)*38});
   }
-  else { for(let i=0;i<g.n;i++) list.push({t:g.t, fx:-i*36, fy:0}); }
+  else { for(let i=0;i<g.n;i++) list.push({t:g.t, fx:-i*36, fy:0}); } mwaSeat(g,list);
   
   
   
@@ -338978,18 +338978,18 @@ function spawnGroup9(g){
   list.forEach(o=>{
     const sx=form.x+form.dir.x*o.fx-form.dir.y*o.fy, sy=form.y+form.dir.y*o.fx+form.dir.x*o.fy;
     const foe=spawnFoe(o.t, sx, foeBandY(sy), form, false);   
-    foe.off=o;
+    foe.off=o; const gg=o.g9||g;
     if(g.fall && wfiOn()) wfiStamp(foe);   
     
     
     
     
-    if(g.hpX) foe.hp=foe.hpMax=Math.max(1,Math.round(foe.hpMax*g.hpX));
-    if(g.spdx) foe.spdMul=+g.spdx||1;
-    if(g.kit && o.t===g.t) eliteKitStamp(foe,g.kit);   
-    if(g.rim) foe.rimIn=1;   
-    if(g.szx){ foe.def=Object.assign({}, foe.def, { w:Math.round(foe.def.w*(+g.szx||1)) }); foe.tdc=1; }   
-    if(g.barOff) foe.barOff=1;   
+    if(gg.hpX) foe.hp=foe.hpMax=Math.max(1,Math.round(foe.hpMax*gg.hpX));
+    if(gg.spdx) foe.spdMul=+gg.spdx||1;
+    if(gg.kit && o.t===gg.t) eliteKitStamp(foe,gg.kit);   
+    if(gg.rim) foe.rimIn=1;   
+    if(gg.szx){ foe.def=Object.assign({}, foe.def, { w:Math.round(foe.def.w*(+gg.szx||1)) }); foe.tdc=1; }   
+    if(gg.barOff) foe.barOff=1;   
     form.members.push(foe);
   });
   
@@ -2526372,6 +2526372,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.ais) GVT.ais=aisRead; }catch(e
       +'<optgroup label="Boss &amp; special">'+optList(FORMS_X.concat(known? [] : [f]), f)+'</optgroup></select>'; }
   function sideSel(g, wi, gi){ var e=g.e||'right', has=SIDES.some(function(o){ return o[0]===e; });
     return '<select data-fld="e" data-w="'+wi+'" data-g="'+gi+'" title="where they come in" style="'+selS+'">'+optList(SIDES.concat(has? [] : [[e,e]]), e)+'</select>'; }
+  // MARCH WITH ABOVE (Skylar 12/12): the same rule as the game's mwaLink, so the panel shows what will really happen
+  var MWA_HEADS=['column','line','push','redcoat','vee','crescent','creep','pincer'], MWA_KIDS=['column','line','push','redcoat','wedge','vee','crescent','pincer','convoy','creep','guerrilla','solo'];
   function renderWavePanel(){
     var el=document.getElementById('gvtxWaveBody'); if(!el) return; var W=waves();
     if(!W){ el.innerHTML='<div style="opacity:.6">enter a level</div>'; return; }
@@ -2526379,19 +2526381,19 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.ais) GVT.ais=aisRead; }catch(e
     var html='<div style="opacity:.7;font-size:11px;padding:2px 0 4px">Changes are kept for this level in this browser.'
       +(edAll()[ED.key]? ' <button data-act="undo" title="forget every change you made to this level and replay it as built" style="'+btnS('#5a2e2e')+'">Undo my changes</button>' : '')+'</div>';
     if(ED.liveOff) html+='<div style="background:#4a3a1e;border-radius:5px;padding:4px 6px;margin:2px 0 4px;font-size:11px">You changed waves that already started: the fight on screen keeps its old waves. <button data-act="replay" style="'+btnS('#3a6ea5')+'">Replay level</button></div>';
-    for(var wi=0; wi<W.length; wi++){ var gs=(W[wi].groups||[]), started=live && wi<(S.wave|0);
+    for(var wi=0; wi<W.length; wi++){ var gs=(W[wi].groups||[]), started=live && wi<(S.wave|0), mwHd=null;
       html+='<div style="border-top:1px solid #3a4030;padding:5px 0"><div style="display:flex;align-items:center;gap:3px"><b style="flex:1">Wave '+(wi+1)+(started? ' <span style="opacity:.5;font-weight:400">· started</span>' : '')+'</b>'
         +'<button data-act="wcopy" data-w="'+wi+'" title="add a copy of this wave right after it" style="'+btnS()+'">Copy</button>'
         +(W.length>1? '<button data-act="wdel" data-w="'+wi+'" title="delete this whole wave (click twice)" style="'+btnS('#5a2e2e')+'">Delete</button>' : '')+'</div>';
-      for(var gi=0; gi<gs.length; gi++){ var g=gs[gi], op=!!WV_OPEN[wi+'-'+gi];
-        html+='<div style="margin:3px 0;background:#2b3020;border-radius:5px;padding:2px 3px"><div style="display:flex;align-items:center;gap:2px">'
+      for(var gi=0; gi<gs.length; gi++){ var g=gs[gi], op=!!WV_OPEN[wi+'-'+gi], mwPrev=mwHd, mwFd=(typeof FDEF==='object' && FDEF[g.t])||{}, mwJ=!!(g.mwa && mwHd && MWA_HEADS.indexOf(mwHd.f||'column')>=0 && MWA_KIDS.indexOf(g.f||'column')>=0 && !mwFd.fly && !mwFd.boss), mwBad=!!(g.mwa && gi>0 && !mwJ); if(!mwJ) mwHd=g;
+        html+='<div style="margin:3px 0;background:#2b3020;border-radius:5px;padding:2px 3px'+(mwJ? ';margin-left:12px;border-left:3px solid #3a6ea5' : mwBad? ';margin-left:12px;border-left:3px solid #a0522d' : '')+'"><div style="display:flex;align-items:center;gap:2px">'
           +'<span style="flex:1;min-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(g.t)+'">'+esc(fname(g.t))+'</span>'
-          +formSel(g, wi, gi)
+          +(mwJ? '<span title="marches in the formation of the group above (its shape, side and start time)" style="font-size:10.5px;opacity:.85;white-space:nowrap">↳ with above</span>' : formSel(g, wi, gi))
           +'<button data-act="dec" data-w="'+wi+'" data-g="'+gi+'" style="'+btnS()+'">−</button>'
           +'<span style="min-width:16px;text-align:center" data-cnt="'+wi+'-'+gi+'">'+(g.n|0)+'</span>'
           +'<button data-act="inc" data-w="'+wi+'" data-g="'+gi+'" style="'+btnS()+'">+</button>'
           +'<button data-act="del" data-w="'+wi+'" data-g="'+gi+'" title="remove" style="'+btnS('#5a2e2e')+'">×</button>'
-          +'<button data-act="more" data-w="'+wi+'" data-g="'+gi+'" title="where they come in and when" style="'+btnS(op? '#5a4a2e' : null)+'">⚙</button></div>'
+          +(gi>0? '<button data-act="mwa" data-w="'+wi+'" data-g="'+gi+'" title="march in the same formation as the group above (list order: the groups higher up take the front seats)" style="'+btnS(g.mwa? '#3a6ea5' : null)+'">⛓</button>' : '')+(mwJ? '' : '<button data-act="more" data-w="'+wi+'" data-g="'+gi+'" title="where they come in and when" style="'+btnS(op? '#5a4a2e' : null)+'">⚙</button>')+'</div>'+(mwBad? '<div style="font-size:10.5px;color:#e0a070;margin-top:2px">can\'t join '+(mwPrev? 'a '+esc(mwPrev.f||'column') : 'here')+': marches on its own</div>' : '')
           +(op? '<div style="display:flex;align-items:center;gap:4px;margin-top:3px;font-size:11px">from '+sideSel(g, wi, gi)
             +' at <input data-fld="at" data-w="'+wi+'" data-g="'+gi+'" type="number" min="0" step="0.5" value="'+(g.at!=null? g.at : 0)+'" title="seconds into the wave" style="width:44px;'+inS+'"> s</div>' : '')
           +'</div>';
@@ -2526423,6 +2526425,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.ais) GVT.ais=aisRead; }catch(e
     if(act==='inc'){ g.n=(g.n|0)+1; if(lg) lg.n=g.n; }
     else if(act==='dec'){ g.n=Math.max(0,(g.n|0)-1); if(lg) lg.n=g.n; if(g.n===0){ wave.groups.splice(gi,1); if(lg) lgs.splice(gi,1); WV_OPEN={}; } }
     else if(act==='del'){ wave.groups.splice(gi,1); if(lg) lgs.splice(gi,1); WV_OPEN={}; }
+    else if(act==='mwa'){ if(g.mwa) delete g.mwa; else g.mwa=1; if(lg){ if(g.mwa) lg.mwa=1; else delete lg.mwa; } WV_OPEN={}; }
     else if(act==='more'){ var kk=wi+'-'+gi; if(WV_OPEN[kk]) delete WV_OPEN[kk]; else WV_OPEN[kk]=1; renderWavePanel(); return; }
     renderWavePanel(); edSync(); edRestartSoon();
   }
