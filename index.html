@@ -206190,7 +206190,7 @@ function bfSepFree(u){ return !(u.dead||u.dropT>0||u.jetT>0||u.falling||u.shv||u
 
 
 function campSepFree(u){ return !(u.dead||u.down||u.jetT>0||u.falling||u.shv||u.jhs||u.burrow||u.dropT>0||u.hlbAir||(u.def&&u.def.vehicle)||(S.drag&&S.drag.unit===u)); }
-function foeSepFree(f){ const d=f.def||{}; return !(f.dead||!(f.hp>0)||f.falling||f.fellVoid||f.shv||f.burrow||f.skyDrop||f.swoop||f.dropT>0||f.flatT>0||f.held||d.boss||d.fly||d.vehicle||d.giant||(d.w||50)>64||(d.size||1)>1.2); }
+var FMP={on:1,skip:0,n:0}; /* FORMATIONS PASS THEIR TOY BOX (Skylar 12/12, Wyatt: crisper formations). The CPP box rule made the tan toy box solid, and it stands in the enemies' entry lane: the formation's anchor steered around it (the block pivoted) and each man whose seat overlapped it had his route folded round it radially (he stalled and fell behind). Now the anchor marches straight, and every file of seats that overlaps the box parts above/below it together (spacing kept), then closes up. Formation men also skip the man-to-man separation and settle onto their seat at a halt. FMP.on=0 = the old behaviour. */ function fmPartDy(f,fo){ if(!FMP.on || !f || !fo || !f.off || typeof cppOn!=='function' || !cppOn()) return 0; if(fo._fmT!==S.t || !fo._fmM){ const M=new Map(); fo._fmT=S.t; fo._fmM=M; const o=cppBoxes()[0]; if(o && o.cpp==='tan'){ const R=o.r+CPP_BOX.slot, C=[]; for(const m of fo.members){ if(!m || m.dead || !m.off) continue; const q=m.off, sx=fo.x+fo.dir.x*q.fx-fo.dir.y*q.fy, sy=fo.y+fo.dir.y*q.fx+fo.dir.x*q.fy; let c=null; for(const k of C){ if(Math.abs(k.x-sx)<14){ c=k; break; } } if(!c){ c={ x:sx, up:0, dn:0, ms:[] }; C.push(c); } c.ms.push([m,sy]); const sd=m._fmS||(sy<=o.y? -1 : 1); c.ms[c.ms.length-1].push(sd); const dx=sx-o.x; if(Math.abs(dx)>=R) continue; const ry=Math.sqrt(R*R-dx*dx), dy=sy-o.y; if(sd<0? dy>=ry : dy<=-ry) continue; if(sd<0) c.up=Math.max(c.up, ry+dy); else c.dn=Math.max(c.dn, ry-dy); } for(const c of C) for(const e of c.ms){ if(e[2]<0 && c.up>0){ M.set(e[0], -c.up); e[0]._fmS=-1; } else if(e[2]>0 && c.dn>0){ M.set(e[0], c.dn); e[0]._fmS=1; } else e[0]._fmS=0; } if(M.size) FMP.n++; } } return fo._fmM.get(f)||0; } function foeSepFree(f){ const d=f.def||{}; return !((FMP.on&&f.form)||f.dead||!(f.hp>0)||f.falling||f.fellVoid||f.shv||f.burrow||f.skyDrop||f.swoop||f.dropT>0||f.flatT>0||f.held||d.boss||d.fly||d.vehicle||d.giant||(d.w||50)>64||(d.size||1)>1.2); }
 
 
 
@@ -342745,7 +342745,7 @@ function update(dt){
     }
     
     
-    const stf=rockSteer(fo.x,fo.y,fgoal.x,fgoal.y,ROCK_PAD_FORM,bbsFormObs(fo));    
+    FMP.skip=FMP.on?1:0; const stf=rockSteer(fo.x,fo.y,fgoal.x,fgoal.y,ROCK_PAD_FORM,bbsFormObs(fo)); FMP.skip=0;    
     const mx=stf?stf.x:(fgoal.x-fo.x)/d, my=stf?stf.y:(fgoal.y-fo.y)/d;
     const k=Math.min(1,dt*4);
     let nx=fo.dir.x+(mx-fo.dir.x)*k, ny=fo.dir.y+(my-fo.dir.y)*k;
@@ -342941,7 +342941,7 @@ function update(dt){
       
       
       
-      const sx=fo.x+fo.dir.x*o.fx-fo.dir.y*o.fy, sy=foeBandY(fo.y+fo.dir.y*o.fx+fo.dir.x*o.fy);
+      const sx=fo.x+fo.dir.x*o.fx-fo.dir.y*o.fy, sy=foeBandY(fo.y+fo.dir.y*o.fx+fo.dir.x*o.fy+fmPartDy(f,fo));
       
       
       
@@ -342952,7 +342952,7 @@ function update(dt){
       if(S.cfg.terrain.gaps){ const d6=aiGapGoal(f.x,f.y,sx,sy); if(d6){ tx=d6.x; ty=d6.y; } }
       const dd=Math.hypot(tx-f.x, ty-f.y);
       if(dd>2){
-        const sp=(fo.halted&&dd<24)?0 : f.def.spd*aura*(fo.rushX||1)*(fo.rollX||1)*(dd>70?1.8:1.15);   
+        const sp=(fo.halted&&dd<(FMP.on?4:24))?0 : f.def.spd*aura*(fo.rushX||1)*(fo.rollX||1)*(dd>70?1.8:1.15);   
         if(!gsbFormStep(f,fo,tx,ty,dd,sp,amv)){ f.x+=(tx-f.x)/dd*Math.min(sp*amv,dd); f.y+=(ty-f.y)/dd*Math.min(sp*amv,dd); }   
       }
     } else if(f.gu){
@@ -2208341,7 +2208341,7 @@ const CPP_SEATED={ chs:1, gmyB:1, o9:1, o10:1, o11:1, o12:1, cave:1, sy:1, hy:1,
 
 
 try{   
-  CPP.old.rockSteer=rockSteer; rockSteer=function(x,y,gx,gy,pad,xtra,tan){ if(!cppOn()) return CPP.old.rockSteer.call(this,x,y,gx,gy,pad,xtra,tan);
+  CPP.old.rockSteer=rockSteer; rockSteer=function(x,y,gx,gy,pad,xtra,tan){ if(!cppOn() || FMP.skip) return CPP.old.rockSteer.call(this,x,y,gx,gy,pad,xtra,tan);
     let F=null; if(tan && CPP.gq.length){ for(const g of CPP.gq){ if(g.x===x && g.y===y){ F=cppDoorPt(); break; } } if(F){ gx=F.x; gy=F.y; CPP.n.doorSteer++; } }   
     if(!F && FAU_IN && CPP.rq.length){ for(const g of CPP.rq){ if(g.x===x && g.y===y){ const o=cppBoxes()[0]; F={ x:o.x-(o.r+CPP_BOX.pass), y:g.cppLine }; gx=F.x; gy=F.y; CPP.n.lineSteer++; break; } } }   
     const B0=cppBoxes(), B=FAU_IN? B0.filter(o=>o.cpp==='tan') : B0; if(B.length){ xtra=(xtra && xtra.length)? xtra.concat(B) : B.slice(); CPP.n.steer++; }   
@@ -2208351,7 +2208351,7 @@ try{
     if(F && !st){ const d=Math.hypot(gx-x,gy-y); return d<1? null : { x:(gx-x)/d, y:(gy-y)/d }; }   
     return st; };
   if(typeof gsbFormStep==='function'){ CPP.old.gsbFormStep=gsbFormStep; gsbFormStep=function(f,fo,tx,ty,dd,sp,amv){
-    if(cppOn()){ const q=cppFold(f,tx,ty); if(q){ CPP.n.fold++; const d2=Math.hypot(q.x-f.x,q.y-f.y); if(d2<=1) return true;   
+    if(cppOn() && !FMP.on){ const q=cppFold(f,tx,ty); if(q){ CPP.n.fold++; const d2=Math.hypot(q.x-f.x,q.y-f.y); if(d2<=1) return true;   
         if(CPP.old.gsbFormStep.call(this,f,fo,q.x,q.y,d2,sp,amv)) return true; const mv=Math.min(sp*amv,d2); f.x+=(q.x-f.x)/d2*mv; f.y+=(q.y-f.y)/d2*mv; return true; } }   
     return CPP.old.gsbFormStep.apply(this,arguments); }; }
   if(typeof wfiSeat==='function'){ CPP.old.wfiSeat=wfiSeat; wfiSeat=function(ep){ const r=CPP.old.wfiSeat.apply(this,arguments); try{ if(cppOn() && r){ const o=cppBoxes()[0], R=o.r+CPP_BOX.sh+1, dy=r.y-o.y;   
