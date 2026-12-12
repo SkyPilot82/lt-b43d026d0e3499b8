@@ -2522123,13 +2522123,15 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.jofb) GVT.jofb=jofbRead; }catc
         try{ if(typeof settingsSync==='function') settingsSync(); }catch(e){} } } }catch(e){}
     if(tries>60) clearInterval(t); }, 500); })();
   // RED numbers over YOUR troops in the campaign: campaign troops take knockdown "hits" (u.hits against gritCap, ~9.4 for a rifleman)
-  // instead of HP, so the game's combat numbers (which watch .hp) never showed what the tan hit them with. Same pacing and colour
-  // as the game's own red numbers (CBN.gap / CBN.min / CBN.hurt).
+  // instead of HP, so the game's combat numbers (which watch .hp) never showed what the tan hit them with. Shown on the Battlefields
+  // scale like every other number (ONE DAMAGE NUMBER, ODN): hits x the unit's Battlefields HP / its hits (dhtH / gritCap; a
+  // rank-80 rifleman 39.85 HP over 9.4 hits). Same pacing and colour as the game's own red numbers (CBN.gap / CBN.min / CBN.hurt).
+  function cbnHpPerHit(u){ try{ var g=+gritCap(u)||0, H=(u.def && u.def.vehicle && typeof vehHP==='function' && vehHP(u.type)>0)? vehHP(u.type) : ((typeof dhtH==='function')? +dhtH(u) : g); return (g>0 && H>0)? H/g : 1; }catch(e){ return 1; } }
   function cbnHitsHook(){ try{ if(typeof cbnTick!=='function' || cbnTick.__gvtxHits || typeof cbnEmit!=='function') return; var o=cbnTick, T=new WeakMap();
     var w=function(dt){ var r=o.apply(this, arguments);
       try{ if(cbnOn() && cbnFight() && !S.bf){ for(var i=0;i<S.units.length;i++){ var u=S.units[i]; if(!u || typeof u.hp==='number' || typeof u.hits!=='number') continue;
           var q=T.get(u); if(!q){ T.set(u, { h:u.hits, acc:0, last:-9 }); continue; } if(u.hits>q.h) q.acc+=u.hits-q.h; q.h=u.hits;
-          if(q.acc>=CBN.min && (u.dead || S.t-q.last>=CBN.gap || S.t<q.last)){ cbnEmit(u, q.acc, false); q.acc=0; q.last=S.t; } } } }catch(e){}
+          if(q.acc>=CBN.min && (u.dead || S.t-q.last>=CBN.gap || S.t<q.last)){ cbnEmit(u, q.acc*cbnHpPerHit(u), false); q.acc=0; q.last=S.t; } } } }catch(e){}
       return r; };
     w.__gvtxHits=1; cbnTick=w; }catch(e){} }
   setInterval(cbnHitsHook, 1000);
