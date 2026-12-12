@@ -2526277,7 +2526277,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.ais) GVT.ais=aisRead; }catch(e
 
   // --- Wave inspector / editor + Export ---
   var ADDABLE=['tanrifle','tanmg','crawler','officer','tansniper','tanpistol2','tanshotgun','tanflame','tanmortar','tangrenadier','tanbazooka','tanradio','tanmedic','tancommando','tanspy','clicksweeper','jeep','tankv2','bigtank','skyfighter','giant'];
-  var FRIEND={tanrifle:'Rifleman',tanmg:'M.Gunner',crawler:'Crawler',officer:'Officer',tansniper:'Sniper',tanpistol2:'Turncoat',tanshotgun:'Shotgun',tanflame:'Flame',tanmortar:'Mortar',tangrenadier:'Grenadier',tanbazooka:'Bazooka',tanradio:'Radio',tanmedic:'Medic',tancommando:'Commando',tanspy:'Spy',clicksweeper:'Sweeper',jeep:'Jeep',tankv2:'Tank',bigtank:'Heavy Tank',skyfighter:'Jet',giant:'Giant'};
+  var FRIEND={tanrifle:'Rifleman',tanmg:'M.Gunner',crawler:'Crawler',officer:'Officer',tansniper:'Sniper',tanpistol2:'Turncoat',tanshotgun:'Shotgun',tanflame:'Flame',tanmortar:'Mortar',tangrenadier:'Grenadier',tanbazooka:'Bazooka',tanradio:'Radio',tanmedic:'Medic',tancommando:'Commando',tanspy:'Spy',clicksweeper:'Sweeper',jeep:'Jeep',tank:'V1 Tank',tankv2:'V2 Tank',bigtank:'V3 Tank',bigtank2:'V3 Tank',cmdtank:'Command Tank',skyfighter:'Jet',giant:'Giant'};
   function fname(t){ return FRIEND[t]||t; }
   // --- LEVEL EDITS (Skylar 12/11): every change a tester makes in a level (waves, obstacles, enemy levels) is
   // kept PER LEVEL in this browser, so it survives reloads and coming back to the level later. Export puts every edited
@@ -2526606,8 +2526606,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.ais) GVT.ais=aisRead; }catch(e
     jeep:{v:'bfjeep'}, tank:{v:'bftank'}, tankv2:{v:'tank2'}, bigtank:{v:'tank3'}, skyfighter:{p:'v2'} };
   var ELV_NAME={ tanrifle:'Rifleman', tanmg:'M. Gunner', tanflame:'Flame', tanmortar:'Mortar', tangrenadier:'Grenadier', tanbazooka:'Bazooka',
     tanradio:'Radio', tanmedic:'Medic', tancommando:'Commando', tanspy:'Spy', clicksweeper:'Sweeper', crawler:'Crawler', officer:'Officer', tanpistol2:'Turncoat',
-    tansniper:'Sniper', tanshotgun:'Shotgun', jeep:'Jeep', tank:'Tank (old)', tankv2:'Tank', bigtank:'Heavy Tank', skyfighter:'Jet' };
-  var ELV_FROM={ tansniper:'Sarge\'s sniper rifle', tanshotgun:'Sarge\'s shotgun', jeep:'the jeep\'s garage', tank:'the tank\'s garage', tankv2:'the V2 tank\'s garage',
+    tansniper:'Sniper', tanshotgun:'Shotgun', jeep:'Jeep', tank:'V1 Tank', tankv2:'V2 Tank', bigtank:'V3 Tank', skyfighter:'Jet' };
+  var ELV_FROM={ tansniper:'Sarge\'s sniper rifle', tanshotgun:'Sarge\'s shotgun', jeep:'the jeep\'s garage', tank:'the V1 tank\'s garage', tankv2:'the V2 tank\'s garage',
     bigtank:'the V3 tank\'s garage', skyfighter:'the V2 dogfighter' };
   // kinds whose campaign hits are KNOCKDOWNS (measured 12/11 in level-60 fights: no pip hit ever came from them): the level sets their HP alone
   var ELV_KNOCK={ tanbazooka:1, tangrenadier:1, jeep:1, tank:1, tankv2:1, bigtank:1, officer:1 };
