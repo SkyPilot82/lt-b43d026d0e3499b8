@@ -2525824,6 +2525824,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.ais) GVT.ais=aisRead; }catch(e
       +'<button id="gvtxRkDn" title="all your units 5 levels lower" style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">−</button>'
       +'<span id="gvtxRk" data-dsw-keep data-notr style="min-width:24px;text-align:center;font-weight:800;color:#FFD24A">80</span>'
       +'<button id="gvtxRkUp" title="all your units 5 levels higher" style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">+</button>'
+      +'<button id="gvtxBuffs" data-notr title="Profile buffs (favor pick and soul on the rifleman, a level-100 pick on every unit). AUTO = only where a real player could have them: a level-100 pick on a unit at level 100, favor past campaign level 200, soul past level 90 (parks: units at level 100). ON = always. OFF = never. Tap to switch; the level restarts." style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer;margin-left:4px;white-space:nowrap">BUFFS: AUTO</button>'
       +'<span style="width:1px;height:18px;background:#555;margin:0 3px"></span>'
       +'<span style="opacity:.7">SARGE</span>'
       +'<select id="gvtxSarge" data-dsw-keep data-notr title="your Sarge\'s weapon (restarts the level)" style="padding:3px 4px;border-radius:5px;border:1px solid #555;background:#111;color:#FFD24A;font:inherit;cursor:pointer"></select>'
@@ -2525876,6 +2525877,31 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.ais) GVT.ais=aisRead; }catch(e
             S.floats && S.floats.push({x:W/2, y:120, txt:'YOUR UNITS: LEVEL '+rkNow(), t:0, col:'#FFD24A'}); } }catch(e){} }, 700); }
     b.querySelector('#gvtxRkDn').onclick=function(){ rkStep(-5); };
     b.querySelector('#gvtxRkUp').onclick=function(){ rkStep(5); };
+    // BUFFS (Skylar 12/12): the seeded profile owns the favor pick + soul (rifleman) and a level-100 pick on every unit, which a real
+    // player only has much later, so testing levels 1-10 at UNITS 0 played a far stronger army. AUTO = the game's real unlock rules:
+    // a unit's level-100 pick only when that unit is level 100; favor only past campaign level PICK_LVL (200); soul only past SOUL_LVL
+    // (90); in parks favor/soul only on a level-100 unit. ON = always (the old tester), OFF = never. Hooks the game's own checks
+    // (pickU, soulIs, l100Of) so damage AND HP follow. Wyatt's +3 machine-gun damage (BJ1210_2) is game balance, not a buff: untouched.
+    var BUF_K='gvtx_buffs';
+    function bufMode(){ try{ var v=localStorage.getItem(BUF_K); return (v==='on'||v==='off')? v : 'auto'; }catch(e){ return 'auto'; } }
+    function bufOK(kind, rank){ var m=bufMode(); if(m==='on') return true; if(m==='off') return false;
+      try{ if(typeof S!=='object' || !S || S.bf) return true; rank=rank|0; if(kind==='l100') return rank>=100;
+        var n=S.levelN|0; if(S.park || !(n>0)) return rank>=100;
+        return (kind==='favor')? n>((typeof PICK_LVL==='number')? PICK_LVL : 200) : n>((typeof SOUL_LVL==='number')? SOUL_LVL : 90); }catch(e){ return true; } }
+    window.gvtxBufOK=bufOK;
+    function bufHook(){ try{
+      if(typeof pickU==='function' && !pickU.__gvtxBuf){ var p0=pickU; pickU=function(u){ var r=p0.apply(this, arguments); if(!r || !u || u.coopMods || u.coopBy) return r; return bufOK('favor', perkRank(u)); }; pickU.__gvtxBuf=1; }
+      if(typeof soulIs==='function' && !soulIs.__gvtxBuf){ var s0=soulIs; soulIs=function(kind, id){ var r=s0.apply(this, arguments); if(!r) return r; var rk=(kind==='u' && typeof META==='object' && META && META.up)? (META.up[id]|0) : rkNow(); return bufOK('soul', rk); }; soulIs.__gvtxBuf=1; }
+      if(typeof l100Of==='function' && !l100Of.__gvtxBuf){ var l0=l100Of; l100Of=function(u, card){ var r=l0.apply(this, arguments); if(!r || card || !u || u.coopMods || u.coopBy || u.coopMR!=null) return r; return bufOK('l100', perkRank(u))? r : ''; }; l100Of.__gvtxBuf=1; }
+    }catch(e){} }
+    bufHook(); setInterval(bufHook, 1000);
+    function bufShow(){ var el=b.querySelector('#gvtxBuffs'); if(!el) return; var m=bufMode(), st='';
+      if(m==='auto'){ try{ var rk=rkNow(), on=[bufOK('favor',rk), bufOK('soul',rk), bufOK('l100',rk)]; st=on.every(Boolean)? ' · ON' : on.some(Boolean)? ' · SOME' : ' · OFF'; }catch(e){} }
+      el.textContent='BUFFS: '+m.toUpperCase()+st; el.style.background=(m==='auto')? '#3a3f33' : (m==='on')? '#6a5228' : '#2e3a5a'; }
+    b.querySelector('#gvtxBuffs').onclick=function(){ var m=bufMode(), n=(m==='auto')? 'on' : (m==='on')? 'off' : 'auto';
+      try{ if(n==='auto') localStorage.removeItem(BUF_K); else localStorage.setItem(BUF_K, n); }catch(e){} bufShow();
+      clearTimeout(rkT); rkT=setTimeout(function(){ try{ if(gvtxRestart() && S.floats) S.floats.push({x:W/2, y:120, txt:'BUFFS: '+bufMode().toUpperCase(), t:0, col:'#FFD24A'}); }catch(e){} }, 700); };
+    bufShow(); setInterval(bufShow, 1500);
     rkShow(); setInterval(rkShow, 1500);
     // SARGE weapon dropdown (Skylar 12/9): same as the menu's equip (META.sargeWeapon + saveMeta), then restart the level.
     var sel=b.querySelector('#gvtxSarge');
