@@ -1603365,7 +1603365,7 @@ function elvDoorKey(nm, a){ a=a||[];
   if(nm==='startBattle'){ if(a[1]) return ''; const n=a[0]|0; return (n>=1 && n<=300)? String(n) : ''; }
   if(nm==='startPark'){ const id=String(a[0]||''); if(!id) return ''; let n=a[1]|0; try{ n=Math.max(1, Math.min(parkLevels(id), n)); }catch(e){ n=Math.max(1, n); } return id+':'+n; }
   return ''; }
-function elvClamp(v){ if(v==null || v==='') return null; v=Math.round(+v); return isFinite(v)? Math.max(0, Math.min(100, v)) : null; }
+function elvClamp(v){ if(v==null || v==='') return null; v=Math.round(+v); return isFinite(v)? Math.max(0, Math.min((typeof ELV_MAX==='number')? ELV_MAX : 100, v)) : null; }
 function elvNum(v, hi){ if(v==null || v==='') return null; v=+v; return (isFinite(v) && v>0)? Math.min(hi, Math.round(v*100)/100) : null; }
 function elvNorm(r, src){ if(!r || typeof r!=='object' || Array.isArray(r)) return null;   
   const all=elvClamp(('all' in r)? r.all : r.lvl), k={}, c={}; let n=(all!=null)? 1 : 0, cn=0;
@@ -1603383,18 +1603383,18 @@ function elvRow(key){ if(!key) return null; const pty=elvParty()? 1 : 0, ck=key+
       if(!pty && ELV.dev==='t' && Object.prototype.hasOwnProperty.call(ELV_T, key)){ r=elvNorm(ELV_T[key], 'ELV_T'); if(r && !r.n) r=null; done=1; }   
       if(!done){ const E=elvEdit(); if(E && Object.prototype.hasOwnProperty.call(E, key)){ const x=elvNorm(E[key], 'LVL_EDIT'); if(x && x.n) r=x; } }   
       if(!done && !r && /^\d+$/.test(key) && +key>200){ const x=elvTune(+key); if(x && x.n) r=x; }   
-      if(!done && !r && Object.prototype.hasOwnProperty.call(ELV_W, key)){ const x=elvNorm(ELV_W[key], 'ELV_W'); if(x && x.n) r=x; } } }   
+      if(!done && !r && Object.prototype.hasOwnProperty.call(ELV_W, key)){ const x=elvNorm(ELV_W[key], 'ELV_W'); if(x && x.n) r=x; }   if(!done && !r && /^\d+$/.test(key) && typeof elvDefault==='function'){ const dL=elvDefault(+key); if(dL!=null){ const x=elvNorm({ lvl:dL }, 'PRESET'); if(x && x.n) r=x; } } } }   
   catch(e){ elvErr('row', e); r=null; }
   ELV.rc[ck]=r; return r; }
 function elvLv(r, t){ if(!r || !ELV_SRC[t]) return null; const v=(r.k[t]!=null)? r.k[t] : r.all; return (v!=null)? v : null; }
 function elvIsCustom(t){ try{ return !!t && !ELV_SRC[t] && (t==='giant' || !!(typeof FDEF==='object' && FDEF[t] && FDEF[t].boss)); }catch(e){ return false; } }
 function elvCus(r, t){ if(!r || !r.cn || !elvIsCustom(t)) return null; const c=r.c[t]; return (c && (c.hp!=null || c.dmg!=null))? c : null; }
-function elvTier(L){ const T=(typeof VEH_TIERS==='number')? VEH_TIERS : 8; return Math.max(0, Math.min(T, Math.round((L|0)*T/100))); }
+function elvTier(L){ const T=(typeof VEH_TIERS==='number')? VEH_TIERS : 8; return Math.max(0, Math.round((L|0)*T/100)); }
 function elvHp(t, L){ const s=ELV_SRC[t]; if(!s || L==null) return null; const ck=t+'|'+L; if(Object.prototype.hasOwnProperty.call(ELV.hc, ck)) return ELV.hc[ck]; let h=null;
-  try{ if(s.u) h=bfHpAt(s.u, L);
-    else if(s.w){ h=bfHpAt('sarge', L)+wpnPlateAt(s.w, L, L)+((typeof dhpSgHp==='function')? dhpSgHp(s.w, L) : 0);
+  try{ if(s.u) h=bfHpAtX(s.u, L);
+    else if(s.w){ h=elvRankX(function(r){ return bfHpAt('sarge', r)+wpnPlateAt(s.w, r, r)+((typeof dhpSgHp==='function')? dhpSgHp(s.w, r) : 0); }, L);
       try{ const X=(typeof TUNS==='object' && TUNS && TUNS.shp)? TUNS.shp : null; if(X) h=h*(+X[s.w+'.bf']||1)*(+X['all.bf']||1); }catch(e){} h=Math.round(h); }
-    else if(s.v){ const T=elvTier(L); h=(s.v==='tank3')? vehHP('tank2', T)+((typeof T3==='object' && T3)? (+T3.plate||0) : 0)*T : vehHP(s.v, T); }
+    else if(s.v){ const T=elvTier(L); h=(s.v==='tank3')? elvVehHpX('tank2', T)+((typeof T3==='object' && T3)? (+T3.plate||0) : 0)*((typeof PLATE_X==='number')? PLATE_X : 1)*T : elvVehHpX(s.v, T); }
     else if(s.p){ h=((typeof DF2==='object' && DF2)? DF2.hp : 11)+((typeof DF_ARMOR_PLATE==='number')? DF_ARMOR_PLATE : 1)*elvTier(L); } }
   catch(e){ elvErr('hp '+t, e); h=null; }
   h=(typeof h==='number' && h>0 && isFinite(h))? h : null; ELV.hc[ck]=h; return h; }
@@ -1603405,9 +1603405,9 @@ function elvSargeBag(w, L){ const ck=w+'|'+L; if(Object.prototype.hasOwnProperty
   finally{ if(had.w) M.sargeWeapon=sw; else delete M.sargeWeapon; if(had.u) M.sargeUnlocked=su; else delete M.sargeUnlocked; if(had.s) M.soul=so; else delete M.soul; if(M.outfit) M.outfit.wear=wr; }
   ELV.sc[ck]=b; return b; }
 function elvDmg(t, L){ const s=ELV_SRC[t]; if(!s || L==null) return 0; try{   
-    if(s.u){ const d=+((UDEF[s.u]||{}).dmg)||0; return (d>0)? d*upMulR(s.u, L) : 0; }
-    if(s.w){ const b=elvSargeBag(s.w, L); return b? b.dmg : 0; }
-    if(s.p) return (+((UDEF.rifleman||{}).dmg)||0)*upMulR('rifleman', L)*((typeof DF2==='object' && DF2 && DF2.dmgX)? DF2.dmgX : 1);
+    if(s.u){ const d=+((UDEF[s.u]||{}).dmg)||0; return (d>0)? d*upMulRX(s.u, L) : 0; }
+    if(s.w) return elvRankX(function(r){ const b=elvSargeBag(s.w, r); return b? b.dmg : 0; }, L);
+    if(s.p) return (+((UDEF.rifleman||{}).dmg)||0)*upMulRX('rifleman', L)*((typeof DF2==='object' && DF2 && DF2.dmgX)? DF2.dmgX : 1);
     return 0; }catch(e){ elvErr('dmg '+t, e); return 0; } }
 function elvSet(f, H){ const s=(f.hpMax>0)? Math.max(0, Math.min(1, f.hp/f.hpMax)) : 1; f.elvOwn=f.hpMax; f.hpMax=H; if(s>0) f.hp=H*s; }
 function elvStamp(f){ if(!f || typeof f!=='object' || typeof f.hp!=='number') return; const key=elvKey(); if(!key) return; const r=elvRow(key); if(!r) return; const t=f.type;   
@@ -2531307,11 +2531307,11 @@ return { on:1, shelf:()=>shown() && shelf(true), fly, campLog };
 
 const ELV_W= {} ;
 const ELV_T= {} ;
-const ELV_SRC={ tanrifle:{u:'rifleman'}, tanmg:{u:'mgunner'}, tanflame:{u:'flame'}, tanmortar:{u:'mortar'}, tangrenadier:{u:'grenadier'}, tanbazooka:{u:'bazooka'},
+const ELV_MAX=140; function elvRankX(fn,L){ L=Math.round(+L||0); if(L<=RANK_MAX) return fn(Math.max(0,L)); const a=fn(RANK_MAX-10), b=fn(RANK_MAX); return b+(b-a)*(L-RANK_MAX)/10; } function bfHpAtX(t,L){ return elvRankX(function(r){ return bfHpAt(t,r); }, L); } function upMulRX(t,L){ return elvRankX(function(r){ return upMulR(t,r); }, L); } function elvVehHpX(v,T){ T=Math.max(0,Math.round(+T||0)); const M=VEH_TIERS; if(T<=M) return vehHP(v,T); return vehHP(v,M)+(vehHP(v,M)-vehHP(v,M-1))*(T-M); } function elvTkdX(fk,p,q){ fk=tkdFace(fk); if(!fk) return 0; return TKD.base[fk]+PLATE_X*(TKD.plate[fk]*Math.max(0,p|0)+TKD.v3*((fk==='tank3')? Math.max(0,q|0) : 0)); } function elvDefault(n){ n=n|0; return (n>=1 && n<=300 && typeof rvuOn==='function' && rvuOn())? Math.round(ELV_MAX*(n-1)/299) : null; } const ELV_SRC={ tanrifle:{u:'rifleman'}, tanmg:{u:'mgunner'}, tanflame:{u:'flame'}, tanmortar:{u:'mortar'}, tangrenadier:{u:'grenadier'}, tanbazooka:{u:'bazooka'},
   tanradio:{u:'radioman'}, tanmedic:{u:'medic'}, tancommando:{u:'commando'}, tanspy:{u:'spy'}, clicksweeper:{u:'minesweeper'},
   crawler:{u:'mgunner'}, officer:{u:'radioman'}, tanpistol2:{u:'grenadier'},
   tansniper:{w:'sniper'}, tanshotgun:{w:'shotgun'},
-  jeep:{v:'bfjeep'}, tank:{v:'bftank'}, tankv2:{v:'tank2'}, bigtank:{v:'tank3'}, skyfighter:{p:'v2'} };
+  jeep:{v:'bfjeep'}, tank:{v:'bftank'}, tankv2:{v:'tank2'}, bigtank:{v:'tank3'}, bigtank2:{v:'tank3'}, skyfighter:{p:'v2'} };
 var ELV={ dev:(function(){ try{ const q=/[?&]elv=([^&#]*)/.exec(location.search||''); if(q){ if(q[1]==='t' || q[1]==='0') localStorage.setItem('gvt_elv', q[1]); else localStorage.removeItem('gvt_elv'); }
     const d=localStorage.getItem('gvt_elv'); return (d==='t' || d==='0')? d : null; }catch(e){ return null; } })(),   
   gen:0, rc:{}, hc:{}, sc:{}, splash:null, n:{ stamped:0, custom:0, hits:0, blows:0, page:0 }, last:null, old:{}, miss:[], err:0, e:'' };
@@ -2829009,7 +2829009,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     var PVE_K='gvtx_newpve';
     function pveOn(){ try{ return localStorage.getItem(PVE_K)!=='off'; }catch(e){ return true; } }
     window.gvtxNewPve=pveOn;
-    function pveApply(){ try{ if(typeof RVU==='object' && RVU){ RVU.on=pveOn()? 1 : 0; } }catch(e){} }
+    function pveApply(){ try{ if(typeof RVU==='object' && RVU){ var v=pveOn()? 1 : 0; if(RVU.on!==v){ RVU.on=v; try{ if(window.ELV && typeof window.ELV.gen==='number'){ window.ELV.gen++; window.ELV.rc={}; } }catch(e2){} } } }catch(e){} }
     pveApply(); setInterval(pveApply, 500);
     function pveShow(){ var el=b.querySelector('#gvtxPve'); if(!el) return; var on=pveOn(), ok=(typeof RVU==='object' && RVU);
       el.textContent='NEW PVE: '+(ok? (on? 'ON' : 'OFF') : 'N/A'); el.style.background=!ok? '#555' : on? '#2e5a3a' : '#5a2e2e'; }
@@ -2829645,8 +2829645,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     if(!e || typeof e!=='object') return ['empty'];
     if(e.waves!=null){ if(!Array.isArray(e.waves)) bad.push('waves is not a list'); else e.waves.forEach(function(w,i){ (w&&w.groups||[]).forEach(function(g){ if(!g || typeof FDEF!=='object' || !FDEF[g.t]) bad.push('wave '+(i+1)+': unknown enemy "'+(g&&g.t)+'"'); }); if(!w || !Array.isArray(w.groups)) bad.push('wave '+(i+1)+' has no groups'); }); }
     if(e.obst!=null && !Array.isArray(e.obst)) bad.push('obstacles is not a list');
-    if(e.lvl!=null && !(e.lvl>=0 && e.lvl<=100)) bad.push('enemy level out of 0-100');
-    for(var t in (e.lvlK||{})){ if(!ELV_SRC[t]) bad.push('no level for "'+t+'"'); else if(!(e.lvlK[t]>=0 && e.lvlK[t]<=100)) bad.push(t+' level out of 0-100'); }
+    if(e.lvl!=null && !(e.lvl>=0 && e.lvl<=elvMax())) bad.push('enemy level out of 0-'+elvMax());
+    for(var t in (e.lvlK||{})){ if(!ELV_SRC[t]) bad.push('no level for "'+t+'"'); else if(!(e.lvlK[t]>=0 && e.lvlK[t]<=elvMax())) bad.push(t+' level out of 0-'+elvMax()); }
     for(var c in (e.lvlC||{})){ var cv=e.lvlC[c]||{}; if(!elvIsCustom(c)) bad.push('"'+c+'" cannot be typed in'); else if((cv.hp!=null && !(cv.hp>0)) || (cv.dmg!=null && !(cv.dmg>=0))) bad.push(c+' HP/hit not a number'); }
     if(e.box!=null && !(e.box>=1 && e.box<=1e6)) bad.push('toy box HP out of 1-1000000');
     if(e.night!=null && (k.indexOf(':')>=0 || (e.night!==0 && e.night!==1))) bad.push('night must be on or off (campaign levels only)');
@@ -2829725,7 +2829725,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   // Wyatt 12/11 ~14:05 on the kinds with no green twin: "Sniper = Sarge Sniper Stats. Shotgun = Shotgun Sarge Stats. Heavy Tank = V3 Tank
   //     Stats. Jet should just be V2 Dogfighter. Crawler = m.gunner stats. officer = radio stats. Turncoat = Grenedier stats. Giant is unique and
   //     should have his health & damage customly put in. Bosses need to have health & damage customly put in."
-  // A foe with a source takes the source's stats at the level you set (0-100, the UNITS box's own scale):
+  // A foe with a source takes the source's stats at the level you set (0-140; the UNITS box's own scale to 100, then each curve's 90->100 slope continued):
   //   a man      HP = bfHpAt(src, L)                                        a hit = UDEF[src].dmg x upMulR(src, L)
   //   Sarge's    HP = bfHpAt('sarge', L) + the weapon's plate at L          a hit = the weapon's own damage at rank L (the game's sargeStats,
   //   iron                                                                          bare: no outfit, no soul)
@@ -2829753,7 +2829753,14 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   // kinds whose campaign hits are KNOCKDOWNS (measured 12/11 in level-60 fights: no pip hit ever came from them): the level sets their HP alone
   var ELV_KNOCK={ tanbazooka:1, tangrenadier:1, jeep:1, tank:1, tankv2:1, bigtank:1, officer:1 };
   var ELV={ sc:{}, n:{ stamped:0, hits:0, blows:0 }, last:null, sig:'', splash:null };
-  function elvClamp(v){ if(v==null || v==='') return null; v=Math.round(+v); return isFinite(v)? Math.max(0, Math.min(100, v)) : null; }
+  // ENEMY LEVELS TO 140 (Skylar 12/13): the game's ELV_MAX; past the player's rank 100 each curve keeps its 90->100 slope (the game's elvRankX; same math here if the game lacks it)
+  function elvMax(){ return (typeof ELV_MAX==='number')? ELV_MAX : 140; }
+  function elvXr(fn, L){ if(typeof elvRankX==='function') return elvRankX(fn, L); L=Math.round(+L||0); var M=(typeof RANK_MAX==='number')? RANK_MAX : 100; if(L<=M) return fn(Math.max(0,L)); var a=fn(M-10), b=fn(M); return b+(b-a)*(L-M)/10; }
+  function elvVeh(v, T){ if(typeof elvVehHpX==='function') return elvVehHpX(v, T); T=Math.max(0,Math.round(+T||0)); var M=(typeof VEH_TIERS==='number')? VEH_TIERS : 8; if(T<=M) return vehHP(v,T); return vehHP(v,M)+(vehHP(v,M)-vehHP(v,M-1))*(T-M); }
+  function elvTkd(fk, p, q){ if(typeof elvTkdX==='function') return elvTkdX(fk, p, q); fk=tkdFace(fk); if(!fk) return 0; return TKD.base[fk]+PLATE_X*(TKD.plate[fk]*Math.max(0,p|0)+TKD.v3*((fk==='tank3')? Math.max(0,q|0) : 0)); }
+  // THE PRESET (Skylar 12/13): every campaign level starts at an enemy level on a straight line, 1 -> 0 ... 300 -> 140, while NEW PVE is on; a number you set replaces it
+  function elvPreset(key){ var n=+key; if(!(n>=1 && n<=300) || String(n)!==String(key)) return null; try{ if(typeof rvuOn==='function'? !rvuOn() : !(typeof window.gvtxNewPve==='function' && window.gvtxNewPve())) return null; }catch(e){ return null; } return (typeof elvDefault==='function' && elvDefault(n)!=null)? elvDefault(n) : Math.round(elvMax()*(n-1)/299); }
+  function elvClamp(v){ if(v==null || v==='') return null; v=Math.round(+v); return isFinite(v)? Math.max(0, Math.min(elvMax(), v)) : null; }
   function elvNum(v, hi){ if(v==null || v==='') return null; v=+v; return (isFinite(v) && v>0)? Math.min(hi, Math.round(v*100)/100) : null; }
   function elvN(){ try{ if(typeof S!=='object' || !S || S.bf) return ''; if(S.park && S.park.id) return S.park.id+':'+(S.park.n|0); return ((S.levelN|0)>0)? String(S.levelN|0) : ''; }catch(e){ return ''; } }
   function elvIsCustom(t){ try{ return !!t && !ELV_SRC[t] && (t==='giant' || !!(typeof FDEF==='object' && FDEF[t] && FDEF[t].boss)); }catch(e){ return false; } }
@@ -2829763,7 +2829770,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   function elvFrom(o, src){ return elvEmpty({ all:o.lvl, k:o.lvlK, c:o.lvlC })? null : { all:elvClamp(o.lvl), k:Object.assign({}, o.lvlK||{}), c:JSON.parse(JSON.stringify(o.lvlC||{})), src:src }; }
   function elvPlain(r){ return elvEmpty(r)? null : { all:(r.all==null? null : r.all), k:r.k||{}, c:r.c||{} }; }
   // the level as built + saved: LVL_EDIT first, then OLN_TUNE
-  function elvBase(key){ var s=edSrc(key); if(s && (s.lvl!=null || s.lvlK || s.lvlC)) return elvFrom(s, 'saved in the game'); return elvTune(key); }
+  function elvBase(key){ var s=edSrc(key); if(s && (s.lvl!=null || s.lvlK || s.lvlC)) return elvFrom(s, 'saved in the game'); var t=elvTune(key); if(t) return t; var p=elvPreset(key); return (p==null)? null : { all:p, k:{}, c:{}, src:'preset' }; }
   // what plays: the fight on screen's setting, else this browser's change for that level, else the base
   function elvRow(key){ if(!key) return null; if(ED && !ED.dead && ED.key===key && typeof S==='object' && S && ED.cfg===S.cfg) return ED.elv;
     var d=edAll()[key]; if(d && ('lvl' in d)) return elvFrom(d, 'your change'); return elvBase(key); }
@@ -2829771,36 +2829778,36 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     var v=(r.k && r.k[type]!=null && r.k[type]!=='')? r.k[type] : r.all; return elvClamp(v); }
   function elvCustom(type, n){ if(!elvIsCustom(type)) return null; var r=elvRow(n==null? elvN() : n); var c=r && r.c && r.c[type]; if(!c) return null;
     var hp=elvNum(c.hp, 1e6), dmg=elvNum(c.dmg, 1e4); return (hp!=null || dmg!=null)? { hp:hp, dmg:dmg } : null; }
-  function elvTier(L){ var T=(typeof VEH_TIERS==='number')? VEH_TIERS : 8; return Math.max(0, Math.min(T, Math.round((L|0)*T/100))); }
+  function elvTier(L){ var T=(typeof VEH_TIERS==='number')? VEH_TIERS : 8; return Math.max(0, Math.round((L|0)*T/100)); }
   function elvSargeBag(w, L){ var k=w+'|'+L; if(Object.prototype.hasOwnProperty.call(ELV.sc, k)) return ELV.sc[k];   // the game's own bag for that iron at rank L, bare (no outfit worn, no soul)
     var M=META, sw=M.sargeWeapon, wr=M.outfit? M.outfit.wear : null, so=M.soul, b=null;
     try{ M.sargeWeapon=w; if(M.outfit) M.outfit.wear=[]; M.soul=null; b=sargeStats(L); if(b && b.w!==w) b=null; }catch(e){ b=null; }
     finally{ M.sargeWeapon=sw; if(M.outfit) M.outfit.wear=wr; M.soul=so; }
     ELV.sc[k]=b; return b; }
   function elvHp(type, L){ var s=ELV_SRC[type]; if(!s) return null; try{ var h=null;
-      if(s.u) h=bfHpAt(s.u, L);
-      else if(s.w){ h=bfHpAt('sarge', L)+wpnPlateAt(s.w, L, L)+((s.w==='pistol' && typeof pistolMileHp==='function')? pistolMileHp(L) : 0)+((typeof dhpSgHp==='function')? dhpSgHp(s.w, L) : 0);
+      if(s.u) h=elvXr(function(r){ return bfHpAt(s.u, r); }, L);
+      else if(s.w){ h=elvXr(function(r){ return bfHpAt('sarge', r)+wpnPlateAt(s.w, r, r)+((s.w==='pistol' && typeof pistolMileHp==='function')? pistolMileHp(r) : 0)+((typeof dhpSgHp==='function')? dhpSgHp(s.w, r) : 0); }, L);
         try{ var X=(typeof TUNS==='object' && TUNS && TUNS.shp)? TUNS.shp : null; if(X) h=h*(+X[s.w+'.bf']||1)*(+X['all.bf']||1); }catch(e){} h=Math.round(h); }
-      else if(s.v){ var T=elvTier(L); h=(s.v==='tank3')? vehHP('tank2', T)+((typeof T3==='object' && T3)? (+T3.plate||0) : 0)*((typeof PLATE_X==='number')? PLATE_X : 1)*T : vehHP(s.v, T); }
+      else if(s.v){ var T=elvTier(L); h=(s.v==='tank3')? elvVeh('tank2', T)+((typeof T3==='object' && T3)? (+T3.plate||0) : 0)*((typeof PLATE_X==='number')? PLATE_X : 1)*T : elvVeh(s.v, T); }
       else if(s.p){ h=((typeof DF2==='object' && DF2)? DF2.hp : 11)+((typeof DF_ARMOR_PLATE==='number')? DF_ARMOR_PLATE : 1)*elvTier(L); }
       return (h>0)? h : null; }catch(e){ return null; } }
   function elvDmg(type, L){ var s=ELV_SRC[type]; if(!s) return 0; try{
-      if(s.u){ var d=+((UDEF[s.u]||{}).dmg)||0; return (d>0)? d*upMulR(s.u, L) : 0; }
-      if(s.w){ var b=elvSargeBag(s.w, L); return b? (+b.dmg||0) : 0; }
-      if(s.p) return (+((UDEF.rifleman||{}).dmg)||0)*upMulR('rifleman', L)*((typeof DF2==='object' && DF2 && DF2.dmgX)? DF2.dmgX : 1);
-      if(s.v && typeof tkdFace==='function' && tkdFace(s.v)){ var Tq=elvTier(L); return tkdDmgAt(s.v, Tq, (s.v==='tank3')? Tq : 0); }   // TANK SHELLS BY PLATES (Skylar + Wyatt 12/12): a leveled enemy tank's shell = the player's tank with that many plates (V3: that many on both tracks)
+      if(s.u){ var d=+((UDEF[s.u]||{}).dmg)||0; return (d>0)? d*elvXr(function(r){ return upMulR(s.u, r); }, L) : 0; }
+      if(s.w) return elvXr(function(r){ var b=elvSargeBag(s.w, r); return b? (+b.dmg||0) : 0; }, L);
+      if(s.p) return (+((UDEF.rifleman||{}).dmg)||0)*elvXr(function(r){ return upMulR('rifleman', r); }, L)*((typeof DF2==='object' && DF2 && DF2.dmgX)? DF2.dmgX : 1);
+      if(s.v && typeof tkdFace==='function' && tkdFace(s.v)){ var Tq=elvTier(L); return elvTkd(s.v, Tq, (s.v==='tank3')? Tq : 0); }   // TANK SHELLS BY PLATES (Skylar + Wyatt 12/12): a leveled enemy tank's shell = the player's tank with that many plates (V3: that many on both tracks)
       return 0; }catch(e){ return 0; } }
   function elvMut(){ if(!ED.elv) ED.elv={ all:null, k:{}, c:{} }; var r=ED.elv; delete r.src; r.k=r.k||{}; r.c=r.c||{}; return r; }
   function elvDone(){ if(ED && ED.elv && elvEmpty(ED.elv)) ED.elv=null; elvSweep(); elvRender(1); edSync(); edRestartSoon(); }
   // THE LEVEL AS IT PLAYS NOW (Skylar 12/11): with no number set, a kind plays its own HP on this level; show the enemy level whose
   // Battlegrounds HP is nearest that (HP steps every 10 levels), so the slider and each kind's box start where the level really is.
-  function elvHpTab(t){ var T=ELV.ht||(ELV.ht={}); if(!T[t]){ var a=[]; for(var L=0;L<=100;L++) a.push(elvHp(t,L)); T[t]=a; } return T[t]; }
+  function elvHpTab(t){ var T=ELV.ht||(ELV.ht={}); if(!T[t]){ var a=[]; for(var L=0;L<=elvMax();L++) a.push(elvHp(t,L)); T[t]=a; } return T[t]; }
   function elvOwnCalc(t){ try{ var d=FDEF[t], c=S.cfg; if(!d || !(d.hp>0) || !c) return null; var m=S.rival? S.rival.mod : {};   // spawnFoe's own HP rule
       var hpm=(d.boss? (1+(c.hpMul-1)*(c.bossF!=null? c.bossF : 0.5)) : c.hpMul)*(c.hpX||1)*(c.befHpX||1);
       return Math.round(d.hp*hpm*(m.hp||1)*((t==='tanrifle' && c.rifleHpX>0)? c.rifleHpX : 1)); }catch(e){ return null; } }
   function elvEquiv(t){ if(!ELV_SRC[t]) return null; var own=elvOwnCalc(t); if(own==null) return null; var a=elvHpTab(t), best=null, bd=1e9;
-    for(var L=0;L<=100;L++){ var h=a[L]; if(h==null) continue; var dd=Math.abs(h-own); if(dd<bd){ bd=dd; best=L; } }
-    var over=(a[100]!=null && own>a[100]*1.1); return (best==null)? null : { L:over? 100 : best, own:own, over:over }; }
+    var M=elvMax(); for(var L=0;L<=M;L++){ var h=a[L]; if(h==null) continue; var dd=Math.abs(h-own); if(dd<bd){ bd=dd; best=L; } }
+    var over=(a[M]!=null && own>a[M]*1.1); return (best==null)? null : { L:over? M : best, own:own, over:over }; }
   function elvEqTxt(e){ return e? '≈'+e.L+(e.over? '+' : '') : '—'; }
   // the level's main number when none is set: its most numerous man's (the rifleman's when he is there)
   function elvEquivMain(){ var cnt={}; try{ (S.cfg.waves||[]).forEach(function(w){ (w.groups||[]).forEach(function(g){ var s=ELV_SRC[g.t]; if(s && (s.u||s.w)) cnt[g.t]=(cnt[g.t]||0)+(g.n|0)+(g.escort|0); }); }); }catch(e){}
@@ -2829817,7 +2829824,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     if(hp!==undefined) c.hp=elvNum(hp, 1e6); if(dmg!==undefined) c.dmg=elvNum(dmg, 1e4);
     if(c.hp==null) delete c.hp; if(c.dmg==null) delete c.dmg; if(Object.keys(c).length) r.c[type]=c; else delete r.c[type];
     elvDone(); return ED.elv; }
-  function elvOff(){ if(!ED || ED.dead) return; ED.elv=null; elvDone(); }
+  function elvOff(){ if(!ED || ED.dead) return; ED.elv=(elvPreset(ED.key)!=null)? elvBase(ED.key) : null; elvDone(); }
   // HP: stamped at the birth (spawnFoe) and swept every frame, so a number moved mid-fight lands on the field at once (the bar keeps its share)
   function elvStamp(f){ if(!f || typeof f!=='object' || f.dead || typeof f.hp!=='number') return; var t=f.type, H=null, key=null;
     if(ELV_SRC[t]){ var L=elvOf(t); if(L!=null){ H=elvHp(t, L); key='L'+L; } }
@@ -2829884,7 +2829891,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     var sl='width:100%;accent-color:#c9a24a';
     return '<div data-notr style="border-top:1px solid #3a4030;padding-top:6px">'
       +'<div data-notr style="display:flex;justify-content:space-between;align-items:baseline"><b data-notr>Enemy level</b><span data-notr id="gvtxElvV" style="font-weight:800;color:#FFD24A">OFF</span></div>'
-      +'<input data-notr id="gvtxElvAll" type="range" min="0" max="100" step="1" value="80" style="'+sl+'">'
+      +'<input data-notr id="gvtxElvAll" type="range" min="0" max="140" step="1" value="80" style="'+sl+'">'
       +'<div data-notr style="display:flex;gap:4px;margin:2px 0 6px">'
       +'<button data-notr id="gvtxElvM5" style="'+btnS()+';padding:3px 7px">−5</button>'
       +'<button data-notr id="gvtxElvP5" style="'+btnS()+';padding:3px 7px">+5</button>'
@@ -2829893,7 +2829900,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       +'<div data-notr id="gvtxElvTab"></div>'
       +'<div data-notr id="gvtxElvCus"></div>'
       +'<div data-notr id="gvtxElvNo" style="opacity:.7;margin-top:5px;font-size:11px"></div>'
-      +'<div data-notr style="opacity:.55;margin-top:6px;font-size:10.5px">Each enemy takes its source\'s Battlegrounds stats at this level (a man\'s; Sarge\'s iron; a machine\'s garage, the level buying its plates). A kind\'s own box overrides the level (blank = the level). On a level that levels only some kinds, the slider moves those kinds and the rest keep their own numbers. Tanks take the HP and shell damage of a player tank with that many plates (level × 8 ÷ 100). Knockdowns stay knockdowns. The giant and the bosses: type their HP and a hit; their blows then take that much HP. Kept with this level\'s other changes; Export, Import and Save level carry it.</div></div>'; }
+      +'<div data-notr style="opacity:.55;margin-top:6px;font-size:10.5px">Each enemy takes its source\'s Battlegrounds stats at this level (a man\'s; Sarge\'s iron; a machine\'s garage, the level buying its plates). A kind\'s own box overrides the level (blank = the level). On a level that levels only some kinds, the slider moves those kinds and the rest keep their own numbers. Tanks take the HP and shell damage of a player tank with that many plates (level × 8 ÷ 100). Knockdowns stay knockdowns. The giant and the bosses: type their HP and a hit; their blows then take that much HP. Kept with this level\'s other changes; Export, Import and Save level carry it.</div><div data-notr style="opacity:.55;margin-top:4px;font-size:10.5px">PRESET (12/13): with NEW PVE on, every campaign level starts on a straight line — level 1 → enemy level 0, level 300 → 140 (180 → 84). Levels past 100 keep climbing at each curve\'s 90→100 pace (a rifleman: 48 HP at 100, ~64 at 140; tanks keep adding plates). A number you set, or one saved in the game, replaces the preset; PRESET puts it back.</div></div>'; }
   function elvMount(box){ var fb=box.querySelector('#gvtxElvBody'); var open=false; var tg=box.querySelector('#gvtxElvToggle');
     tg.onclick=function(){ open=!open; fb.style.display=open?'block':'none'; elvRender(1); }; tg.__open=function(){ return open; };
     var all=fb.querySelector('#gvtxElvAll');
@@ -2829911,6 +2829918,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     tg.textContent='Enemy LVL '+(all!=null? all : (kn? '·' : (eqm!=null? '≈'+eqm : 'OFF')))+((kn && !part)? '*' : '')+(open?' ▴':' ▾'); tg.style.background=(all!=null||kn)? '#a5622e' : '#5a4a2e';
     if(!open) return;
     var v=document.getElementById('gvtxElvV'); if(v) v.textContent=(all!=null)? ('LEVEL '+all+(part? ' · the leveled kinds' : '')+(r && r.src && r.src!=='your change'? ' ('+r.src+')' : '')) : ('OFF · the level\'s own numbers'+(eqm!=null? ' (≈ level '+eqm+')' : ''));
+    var ob=document.getElementById('gvtxElvOff'), pz=elvPreset(n); if(ob){ ob.textContent=(pz!=null)? 'PRESET '+pz : 'OFF'; ob.title=(pz!=null)? 'back to this level\'s preset (campaign 1 → 0 … 300 → 140)' : 'the level\'s own numbers'; }
     var sl=document.getElementById('gvtxElvAll'), noLv=!elvKinds().some(function(t){ return ELV_SRC[t]; }); if(sl){ sl.disabled=noLv; ['gvtxElvM5','gvtxElvP5','gvtxElvEq'].forEach(function(id){ var b=document.getElementById(id); if(b) b.disabled=noLv; }); }
     if(sl && noLv){ sl.style.opacity='0.25'; var v2=document.getElementById('gvtxElvV'); if(v2) v2.textContent='no enemy here takes a level'; }
     else if(sl && document.activeElement!==sl){ sl.value=(all!=null)? all : (eqm!=null? eqm : elvUnits()); sl.style.opacity=(all!=null)? '1' : (eqm!=null? '0.8' : '0.45'); }
@@ -2829926,7 +2829934,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     tw.forEach(function(t){ var own=(r && r.k && r.k[t]!=null)? r.k[t] : '', L=elvOf(t, n), hp=(L!=null)? elvHp(t, L) : null, hit=(L!=null)? elvDmg(t, L) : null, s=ELV_SRC[t];
       var from=ELV_FROM[t] || ('the green '+(s.u||'')), tip=t+' = '+from+((s.v||s.p) && L!=null? ' at '+elvTier(L)+' plates' : '');
       h+='<span data-notr title="'+tip+'">'+(ELV_NAME[t]||t)+'</span>'
-        +'<input data-notr data-elvk="'+t+'" type="number" min="0" max="100" step="1" value="'+own+'" placeholder="'+(r && r.all!=null? r.all : elvEqTxt(elvEquiv(t)))+'" title="'+(L!=null? 'level '+L : 'no number: plays its own HP on this level, about level '+elvEqTxt(elvEquiv(t)).slice(1))+'" style="width:36px;'+inS+'">'
+        +'<input data-notr data-elvk="'+t+'" type="number" min="0" max="'+elvMax()+'" step="1" value="'+own+'" placeholder="'+(r && r.all!=null? r.all : elvEqTxt(elvEquiv(t)))+'" title="'+(L!=null? 'level '+L : 'no number: plays its own HP on this level, about level '+elvEqTxt(elvEquiv(t)).slice(1))+'" style="width:36px;'+inS+'">'
         +'<span data-notr style="text-align:right">'+(hp!=null? hp : '<span style="opacity:.6" title="its own HP on this level">'+(elvOwnCalc(t)!=null? elvOwnCalc(t) : 'own')+'</span>')+'</span>'
         +'<span data-notr style="text-align:right"'+(ELV_KNOCK[t]? ' title="its hits are knockdowns in the campaign, as in the game: the level sets its HP"' : '')+'>'+(ELV_KNOCK[t]? '<span style="opacity:.75">knock</span>' : (hit!=null? (hit>0? hit.toFixed(2) : '—') : '<span style="opacity:.5">own</span>'))+'</span>'; });
     h+='</div>';
@@ -2830185,7 +2830193,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     park: function(id, n){ try{ var L=gvtxParkLevels(id); if(!L) return 'unknown park '+id+' (try: '+GVTX_PARKS.map(function(P){ return P.id; }).join(', ')+')';
       n=Math.max(1,Math.min(L,(n|0)||1)); startPark(id, n); return 'at '+id+' level '+n; }catch(e){ return 'err '+e; } },
     parks: function(){ return GVTX_PARKS.map(function(P){ return P.id+' ('+P.name+'): '+gvtxParkLevels(P.id)+' levels'; }); },
-    // CARD-LTE: the enemy's LEVEL (0-100) on the level you are in: GVTX.elv(40) all kinds · GVTX.elv(45,'tanmg') one kind · GVTX.elv(null) OFF · GVTX.elv() read
+    // CARD-LTE: the enemy's LEVEL (0-140) on the level you are in: GVTX.elv(40) all kinds · GVTX.elv(45,'tanmg') one kind · GVTX.elv(null) OFF · GVTX.elv() read
     elv: function(L, type){ if(arguments.length) elvSet(L, type||null); return elvRead(); },
     stats: function(L){ return elvTable(L); },
     custom: function(type, hp, dmg){ if(arguments.length>1) elvSetC(type, hp, dmg); return elvRead().custom; },   // the giant's / a boss's typed-in HP and hit: GVTX.custom('giant', 900, 12) · GVTX.custom('giant', null, null) = his own
