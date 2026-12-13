@@ -195729,7 +195729,7 @@ function fztTick(dt){
     let best=null,bd=FZT2.rng; const enemy=(P.o===1)? 2 : 1;    
     if(P.o){ for(const u of S.units){ if(fztTeamOf(u)!==enemy || !fztStanding(u)) continue; const d=Math.hypot(u.x-P.x,u.y-P.y); if(d<FZT2.dead) continue; if(d<bd){ bd=d; best=u; } } }    
     const was9=!!P.turHot; P.turHot=!!best;
-    if(best){ const ga=Math.atan2((best.y-14)-(P.y-18.5), best.x-P.x); let d9=ga-(P.aim||0); while(d9>Math.PI) d9-=Math.PI*2; while(d9<-Math.PI) d9+=Math.PI*2; P.aim=(P.aim||0)+d9*Math.min(1,dt*TUR_TRACK); if(!was9 && P.turHotCd<=0){ bfSfx(SFX.clack,P.x,P.y); P.turHotCd=2; } }
+    if(best){ const ga=Math.atan2((best.y-14)-(P.y-18.5), best.x-P.x); let d9=ga-(P.aim||0); while(d9>Math.PI) d9-=Math.PI*2; while(d9<-Math.PI) d9+=Math.PI*2; P.aim=(P.aim||0)+d9*Math.min(1,dt*TUR_TRACK); if(!was9 && P.turHotCd<=0){ bfSfx(SFX.clack,P.x,P.y); P.turHotCd=2; } }   else { const ga=!P.o? Math.PI/2 : (enemy===2? 0 : Math.PI); let d9=ga-(P.aim||0); while(d9>Math.PI) d9-=Math.PI*2; while(d9<-Math.PI) d9+=Math.PI*2; P.aim=(P.aim||0)+d9*Math.min(1,dt*TUR_TRACK); }   /* TURRET AIM (Skylar 12/13): nobody's -> the barrel hangs down, waiting; owned with nobody in reach -> faces the owner's enemy side (tan right, green left), so a captured post turns round */
     if(P.tur>0 || !best) continue;
     P.tur=FZT5.on? FZT5.cd : FZT2.cd;           
     const dmg9=FZT5.on? FZT5.dmg : FZT2.dmg;     const marks=[best]; hurt(best,dmg9,null); if(best.hp<=0) P._killT=S.t;    
@@ -195803,7 +195803,7 @@ function fzt2Pips(a9){
     cx.strokeStyle=INK; cx.lineWidth=2.2; cx.beginPath(); cx.moveTo(x,y+1); cx.lineTo(x-6,y+9); cx.moveTo(x,y+1); cx.lineTo(x+6,y+9); cx.moveTo(x,y+1); cx.lineTo(x,y+9.5); cx.stroke();   
     const ga=Math.max(-2.6,Math.min(-0.5,(Math.cos(P.aim||0)>=0)? -0.35 : -2.8)), dx=Math.cos(P.aim||0)>=0? 1 : -1;   
     cx.fillStyle=INK; cx.beginPath(); cx.arc(x,y-2.5,4.6,0,7); cx.fill();   
-    cx.lineWidth=3; cx.beginPath(); cx.moveTo(x,y-3); cx.lineTo(x+dx*10,y-6.5); cx.stroke(); }   
+    cx.lineWidth=3; cx.beginPath(); cx.moveTo(x,y-3); if(!P.o && Math.sin(P.aim||0)>0.7) cx.lineTo(x,y+7); else cx.lineTo(x+dx*10,y-6.5); cx.stroke(); }   /* TURRET AIM: a neutral post's barrel hangs down */   
   cx.restore();
 }
 
@@ -342675,8 +342675,8 @@ function update(dt){
     fo.doVolley=false;
     
     
-    const vc=(fo.kbRoy && KB_ROY_BLADE)? null : (olsVc(fo,dt) || VOLLEY_CYCLE[fo.kind]);       
-    if(vc){
+    const vc=(fo.kbRoy && KB_ROY_BLADE)? null : (olsVc(fo,dt) || VOLLEY_CYCLE[fo.kind]);   fo.eng=!!(FENG.on && !S.bf && (vc || FENG.flat.indexOf(fo.kind)>=0) && fo.members.some(m=>!m.dead && m.def.rng>0 && m.def.fireCd && !!teddyNear(m, teddyReach(m))));   /* FENG: someone in this block can reach a green man */   if(fo.eng && !vc){ spd=0; fo.stall=0; fo.best=null; }   /* a vee holds its point while it engages */
+    if(vc && fo.eng){ fo.halted=true; spd=0; if(fo.volley==null) fo.volley=(fo.engV? FENG.cad : vc.present); fo.engV=1; fo.volley-=dt; if(fo.volley<=0){ fo.doVolley=true; fo.volley=null; SFX.volley(); } }   /* FENG: hold and keep volleying */   else if(vc){ if(fo.engV){ fo.engV=0; fo.volley=null; fo.timer=0; }
       fo.timer+=dt; const c=fo.timer%vc.period; const wasHalted=fo.halted;
       fo.halted=c>vc.haltAt; if(fo.halted) spd=0;
       if(!wasHalted&&fo.halted) fo.volley=vc.present;                     
@@ -342898,7 +342898,7 @@ function update(dt){
       
       
       
-      const sx=fo.x+fo.dir.x*o.fx-fo.dir.y*o.fy, sy=foeBandY(fo.y+fo.dir.y*o.fx+fo.dir.x*o.fy+fmPartDy(f,fo));
+      const fxE=(fo.eng && FENG.flat.indexOf(fo.kind)>=0)? (teddyNear(f, teddyReach(f))? null : 0) : o.fx;   /* FENG: in an engaged vee a man who can reach nobody walks up to the point's line; one who can holds his ground */   const sx=(fxE==null)? f.x : fo.x+fo.dir.x*fxE-fo.dir.y*o.fy, sy=(fxE==null)? f.y : foeBandY(fo.y+fo.dir.y*fxE+fo.dir.x*o.fy+fmPartDy(f,fo));
       
       
       
@@ -1682416,7 +1682416,7 @@ const R2A_IRON_CLOSER=true, R2B_BOSS_TANK=true;
 
 
 
-const VOLLEY_CYCLE={ redcoat:{period:3.2, haltAt:2.3, present:0.55},
+const FENG={ on:1, cad:1.2, flat:['vee'] };   /* FORMATIONS ENGAGE (Skylar 12/13): a volley block (redcoat/creep) with a green man in any member's reach HOLDS and keeps volleying every cad seconds until nobody is in reach; a vee holds its point and the men behind who can reach nobody walk up into a line (fx -> 0) until they can; no one in reach -> the formation marches as before */ const VOLLEY_CYCLE={ redcoat:{period:3.2, haltAt:2.3, present:0.55},
                      creep:  {period:2.6, haltAt:1.4, present:0.35} };
 
 
