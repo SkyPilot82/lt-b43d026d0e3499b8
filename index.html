@@ -2829541,7 +2829541,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   function waves(){ return (ED && !ED.dead && typeof S==='object' && S && S.cfg===ED.cfg)? ED.draft : null; }
   // formations (Wyatt 12/11: every shape, the boss/special ones too). The first list is laid out by the spawner itself;
   // the special ones belong to a boss or a set piece and mostly march as a plain column anywhere else.
-  var FORMS=[['column','Column'],['line','Line'],['push','Push (2 deep)'],['redcoat','Redcoat rows'],['wedge','Wedge'],['vee','Vee'],['crescent','Crescent'],['pincer','Pincer (both flanks)'],['convoy','Convoy'],['creep','Creep'],['guerrilla','Guerrilla (scattered)'],['solo','Solo (spread out)'],['spout','Spout']];
+  var FORMS=[['column','Column'],['line','Line'],['push','Push (2 deep)'],['redcoat','Redcoat rows'],['vee','Vee'],['crescent','Crescent'],['pincer','Pincer (both flanks)'],['convoy','Convoy'],['solo','Solo (spread out)']];   // 12/13 Skylar: Creep (just redcoats), Wedge (nobody shows up), Guerrilla (horrible), Spout (doesn't work) removed from the picker; a level built with one still shows it under Boss & special
   var FORMS_X=['boss','own','room','rack','shell','academy','surplus','bank','force','street','olsAir','olsAce','olsCrew','olzCrew','oluCrew','olqCrew','olyBm','olyBB','olyFi','olySp','olyTc','olyIc','olwRt','lbwl20','lbwcg','lab','grdh','twbh','rvl','nem','mono'];
   var SIDES=[['right','Right'],['right-top','Right top'],['right-bottom','Right bottom'],['top','Top'],['bottom','Bottom']];
   var WV_OPEN={};   // groups whose entry side / start time row is open ('wave-group')
