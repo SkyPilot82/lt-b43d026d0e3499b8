@@ -1603404,7 +1603404,7 @@ function elvSargeBag(w, L){ const ck=w+'|'+L; if(Object.prototype.hasOwnProperty
   catch(e){ elvErr('bag '+w, e); b=null; }
   finally{ if(had.w) M.sargeWeapon=sw; else delete M.sargeWeapon; if(had.u) M.sargeUnlocked=su; else delete M.sargeUnlocked; if(had.s) M.soul=so; else delete M.soul; if(M.outfit) M.outfit.wear=wr; }
   ELV.sc[ck]=b; return b; }
-function elvDmg(t, L){ const s=ELV_SRC[t]; if(!s || L==null) return 0; try{   
+function elvDmg(t, L){ const s=ELV_SRC[t]; if(!s || L==null) return 0; try{   if(t==='tanmortar') return elvMortarDmg(L);   if(s.v && typeof tkdFace==='function' && tkdFace(s.v)){ const Tq=elvTier(L); return elvTkdX(s.v, Tq, (s.v==='tank3')? Tq : 0); }   /* a leveled tank's shell = the player's tank with that many plates (Skylar + Wyatt 12/12; knockdowns no longer stay knockdowns, Skylar 12/13) */
     if(s.u){ const d=+((UDEF[s.u]||{}).dmg)||0; return (d>0)? d*upMulRX(s.u, L) : 0; }
     if(s.w) return elvRankX(function(r){ const b=elvSargeBag(s.w, r); return b? b.dmg : 0; }, L);
     if(s.p) return (+((UDEF.rifleman||{}).dmg)||0)*upMulRX('rifleman', L)*((typeof DF2==='object' && DF2 && DF2.dmgX)? DF2.dmgX : 1);
@@ -2531307,7 +2531307,7 @@ return { on:1, shelf:()=>shown() && shelf(true), fly, campLog };
 
 const ELV_W= {} ;
 const ELV_T= {} ;
-const ELV_MAX=140; function elvRankX(fn,L){ L=Math.round(+L||0); if(L<=RANK_MAX) return fn(Math.max(0,L)); const a=fn(RANK_MAX-10), b=fn(RANK_MAX); return b+(b-a)*(L-RANK_MAX)/10; } function bfHpAtX(t,L){ return elvRankX(function(r){ return bfHpAt(t,r); }, L); } function upMulRX(t,L){ return elvRankX(function(r){ return upMulR(t,r); }, L); } function elvVehHpX(v,T){ T=Math.max(0,Math.round(+T||0)); const M=VEH_TIERS; if(T<=M) return vehHP(v,T); return vehHP(v,M)+(vehHP(v,M)-vehHP(v,M-1))*(T-M); } function elvTkdX(fk,p,q){ fk=tkdFace(fk); if(!fk) return 0; return TKD.base[fk]+PLATE_X*(TKD.plate[fk]*Math.max(0,p|0)+TKD.v3*((fk==='tank3')? Math.max(0,q|0) : 0)); } function elvDefault(n){ n=n|0; return (n>=1 && n<=300 && typeof rvuOn==='function' && rvuOn())? Math.round(ELV_MAX*(n-1)/299) : null; } const ELV_SRC={ tanrifle:{u:'rifleman'}, tanmg:{u:'mgunner'}, tanflame:{u:'flame'}, tanmortar:{u:'mortar'}, tangrenadier:{u:'grenadier'}, tanbazooka:{u:'bazooka'},
+function elvMortarDmg(L){ L=Math.max(0,+L||0); const d0=+((UDEF.mortar||{}).dmg)||1.65; return (L<=50)? d0+(13-d0)*L/50 : 13+(26-13)*(L-50)/50; }   /* THE MORTAR SHELL BY LEVEL (Skylar 12/13, Battlefields numbers): level 0 = the sheet, 50 = 13, 100 = 26, straight lines between and the same 0.26/level past 100 */ const ELV_MAX=140; function elvRankX(fn,L){ L=Math.round(+L||0); if(L<=RANK_MAX) return fn(Math.max(0,L)); const a=fn(RANK_MAX-10), b=fn(RANK_MAX); return b+(b-a)*(L-RANK_MAX)/10; } function bfHpAtX(t,L){ return elvRankX(function(r){ return bfHpAt(t,r); }, L); } function upMulRX(t,L){ return elvRankX(function(r){ return upMulR(t,r); }, L); } function elvVehHpX(v,T){ T=Math.max(0,Math.round(+T||0)); const M=VEH_TIERS; if(T<=M) return vehHP(v,T); return vehHP(v,M)+(vehHP(v,M)-vehHP(v,M-1))*(T-M); } function elvTkdX(fk,p,q){ fk=tkdFace(fk); if(!fk) return 0; return TKD.base[fk]+PLATE_X*(TKD.plate[fk]*Math.max(0,p|0)+TKD.v3*((fk==='tank3')? Math.max(0,q|0) : 0)); } function elvDefault(n){ n=n|0; return (n>=1 && n<=300 && typeof rvuOn==='function' && rvuOn())? Math.round(ELV_MAX*(n-1)/299) : null; } const ELV_SRC={ tanrifle:{u:'rifleman'}, tanmg:{u:'mgunner'}, tanflame:{u:'flame'}, tanmortar:{u:'mortar'}, tangrenadier:{u:'grenadier'}, tanbazooka:{u:'bazooka'},
   tanradio:{u:'radioman'}, tanmedic:{u:'medic'}, tancommando:{u:'commando'}, tanspy:{u:'spy'}, clicksweeper:{u:'minesweeper'},
   crawler:{u:'mgunner'}, officer:{u:'radioman'}, tanpistol2:{u:'grenadier'},
   tansniper:{w:'sniper'}, tanshotgun:{w:'shotgun'},
@@ -2531399,14 +2531399,14 @@ var ELV={ dev:(function(){ try{ const q=/[?&]elv=([^&#]*)/.exec(location.search|
   const W=(name, mk)=>{ try{ const f=window[name]; if(typeof f!=='function'){ ELV.miss.push(name); return; } ELV.old[name]=f; window[name]=mk(f); }catch(e){ ELV.miss.push(name); } };
   W('spawnFoe', o=>function(){ const f=o.apply(this, arguments); try{ if(f) elvStamp(f); }catch(e){ elvErr('stamp', e); } return f; });   
   W('tanHit', o=>function(u, fx, fy, src, fire9){   
-    if(!src || typeof src!=='object' || src.dsmRaw || !u || (src.elvL==null && !src.elvC)) return o.apply(this, arguments);
+    if(!src || typeof src!=='object' || (src.dsmRaw && !(ELV.splash===src && src.elvL!=null && ELV_SRC[src.type])) || !u || (src.elvL==null && !src.elvC)) return o.apply(this, arguments);   /* 12/13: a leveled MORTAR's shell (foeSplash sets pipN = gritCap x TAN_MORTAR_F on the dsmRaw foe) lands its level damage instead */
     let D=0; try{ if(!S.bf) D=elvBlow(src); }catch(e){ D=0; } if(!(D>0)) return o.apply(this, arguments);
     if(src.type==='tanrifle' && u.type==='mgunner' && typeof MG_RIFLE_RESIST==='number') D*=MG_RIFLE_RESIST;   
     const r=elvLand(o, this, arguments, u, src, D); if(!r) return o.apply(this, arguments); ELV.n.hits++; return r.v; });
   W('foeSplash', o=>function(x, y, R, src){ const s0=ELV.splash; ELV.splash=(src && typeof src==='object' && src.type)? src : null; try{ return o.apply(this, arguments); } finally{ ELV.splash=s0; } });   
   W('knock', o=>function(u, sx, sy, rolled){   
     try{ if(!rolled && u && !u.dead && typeof S==='object' && S && !S.bf && !(u.def && u.def.vehicle)){ const r0=elvRow(elvKey());
-        if(r0 && r0.cn){ const f=ELV.splash || elvFoeAt(sx, sy); if(f && f.elvC && f.elvC.dmg>0){ const r=elvLand(tanHit, this, [u, sx, sy, f], u, f, f.elvC.dmg); if(r){ ELV.n.blows++; return r.v; } } } } }
+        if(r0){ let f=ELV.splash || elvFoeAt(sx, sy); if(!f){ try{ const kk=String((typeof KODS==='object' && KODS && KODS.ctx && KODS.ctx.k) || '').split('.')[0]; if(kk && ELV_SRC[kk]){ let bf=null, bd=1e9; for(const g of S.foes){ if(g.dead || g.type!==kk) continue; const d=Math.hypot(g.x-sx, g.y-sy); if(d<bd){ bd=d; bf=g; } } f=bf || { type:kk, elvL:elvLv(r0, kk) }; } }catch(e){ f=null; } }   /* a tank cannon / grenade comes through kodK with its kind in KODS.ctx.k and no splash source */   if(f && f.elvL!=null && ELV_SRC[f.type]){ const D=elvDmg(f.type, f.elvL); if(D>0){ const r=elvLand(tanHit, this, [u, sx, sy, f], u, f, D); if(r){ ELV.n.blows++; return r.v; } } }   /* 12/13 Skylar: knockdowns do not remain knockdowns — a leveled bazooka / grenadier / tank shell lands its level damage */   if(r0.cn && f && f.elvC && f.elvC.dmg>0){ const r=elvLand(tanHit, this, [u, sx, sy, f], u, f, f.elvC.dmg); if(r){ ELV.n.blows++; return r.v; } } } } }
     catch(e){ elvErr('knock', e); }
     return o.apply(this, arguments); });
   W('hndWants', o=>function(nm, D, a){ try{ const key=elvDoorKey(nm, a); if(key && elvRow(key)){ ELV.n.page++; return false; } }catch(e){ elvErr('door', e); } return o.apply(this, arguments); });   
@@ -2829791,7 +2829791,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   var ELV_FROM={ tansniper:'Sarge\'s sniper rifle', tanshotgun:'Sarge\'s shotgun', jeep:'the jeep\'s garage', tank:'the V1 tank\'s garage', tankv2:'the V2 tank\'s garage',
     bigtank:'the V3 tank\'s garage', bigtank2:'the V3 tank\'s garage', skyfighter:'the V2 dogfighter' };
   // kinds whose campaign hits are KNOCKDOWNS (measured 12/11 in level-60 fights: no pip hit ever came from them): the level sets their HP alone
-  var ELV_KNOCK={ tanbazooka:1, tangrenadier:1, jeep:1, tank:1, tankv2:1, bigtank:1, officer:1 };
+  var ELV_KNOCK={ jeep:1, officer:1 };   // 12/13 Skylar: knockdowns do not remain knockdowns — only kinds with NO damage number (a jeep runs over, an officer's twin is the radioman) keep the game's knock
   var ELV={ sc:{}, n:{ stamped:0, hits:0, blows:0 }, last:null, sig:'', splash:null };
   // ENEMY LEVELS TO 140 (Skylar 12/13): the game's ELV_MAX; past the player's rank 100 each curve keeps its 90->100 slope (the game's elvRankX; same math here if the game lacks it)
   function elvMax(){ return (typeof ELV_MAX==='number')? ELV_MAX : 140; }
@@ -2829832,6 +2829832,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       else if(s.p){ h=((typeof DF2==='object' && DF2)? DF2.hp : 11)+((typeof DF_ARMOR_PLATE==='number')? DF_ARMOR_PLATE : 1)*elvTier(L); }
       return (h>0)? h : null; }catch(e){ return null; } }
   function elvDmg(type, L){ var s=ELV_SRC[type]; if(!s) return 0; try{
+      if(type==='tanmortar'){ if(typeof elvMortarDmg==='function') return elvMortarDmg(L); var d0=+((UDEF.mortar||{}).dmg)||1.65; L=Math.max(0,+L||0); return (L<=50)? d0+(13-d0)*L/50 : 13+13*(L-50)/50; }   // THE MORTAR SHELL BY LEVEL (Skylar 12/13): 0 = sheet, 50 = 13, 100 = 26, straight lines, same slope past 100
       if(s.u){ var d=+((UDEF[s.u]||{}).dmg)||0; return (d>0)? d*elvXr(function(r){ return upMulR(s.u, r); }, L) : 0; }
       if(s.w) return elvXr(function(r){ var b=elvSargeBag(s.w, r); return b? (+b.dmg||0) : 0; }, L);
       if(s.p) return (+((UDEF.rifleman||{}).dmg)||0)*elvXr(function(r){ return upMulR('rifleman', r); }, L)*((typeof DF2==='object' && DF2 && DF2.dmgX)? DF2.dmgX : 1);
@@ -2829909,7 +2829910,11 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   function elvWrapKnock(){ try{ if(typeof knock!=='function' || knock.__gvtxElv) return; var o=knock;
     var w=function(u, sx, sy, rolled){
       if(rolled || !u || u.dead || typeof S!=='object' || !S || S.bf || (u.def && u.def.vehicle)) return o.apply(this, arguments);   // a grit-out, the mat, a machine (it keeps the knock's dent)
-      var f=ELV.splash || elvFoeAt(sx, sy); if(!f || !elvIsCustom(f.type)) return o.apply(this, arguments);
+      var f=ELV.splash || elvFoeAt(sx, sy);
+      if(!f){ try{ var ck=String((typeof KODS==='object' && KODS && KODS.ctx && KODS.ctx.k) || ''), kk=ck.split('.')[0]; if(kk && ELV_SRC[kk]){ var bf=null, bd=1e9; (S.foes||[]).forEach(function(g){ if(g.dead || g.type!==kk) return; var d=Math.hypot(g.x-sx, g.y-sy); if(d<bd){ bd=d; bf=g; } }); f=bf || { type:kk }; } }catch(e){ f=null; } }   // a tank's cannon / a grenade reaches knock through kodK with its kind in KODS.ctx.k ('tankv2.cannon'), no splash source: find the firing kind that way
+      if(!f) return o.apply(this, arguments);
+      if(ELV_SRC[f.type] && !ELV_KNOCK[f.type]){ var Lk=(f.__elvL!=null)? f.__elvL : elvOf(f.type); var Dk=(Lk!=null)? elvDmg(f.type, Lk) : 0; if(Dk>0){ var rk=elvLand(tanHit, this, [u, sx, sy, f], u, f, Dk, 1); if(rk.done){ ELV.n.blows++; return rk.v; } } return o.apply(this, arguments); }   // 12/13: a leveled bazooka / grenadier / tank shell lands its level damage
+      if(!elvIsCustom(f.type)) return o.apply(this, arguments);
       var c=elvCustom(f.type); if(!c || !(c.dmg>0)) return o.apply(this, arguments);
       var r=elvLand(tanHit, this, [u, sx, sy, f], u, f, c.dmg, 1); if(!r.done) return o.apply(this, arguments); ELV.n.blows++; return r.v; };
     w.__gvtxElv=1; knock=w; }catch(e){} }
@@ -2829944,7 +2829949,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       +'<div data-notr id="gvtxElvTab"></div>'
       +'<div data-notr id="gvtxElvCus"></div>'
       +'<div data-notr id="gvtxElvNo" style="opacity:.7;margin-top:5px;font-size:11px"></div>'
-      +'<div data-notr style="opacity:.55;margin-top:6px;font-size:10.5px">Each enemy takes its source\'s Battlegrounds stats at this level (a man\'s; Sarge\'s iron; a machine\'s garage, the level buying its plates). A kind\'s own box overrides the level (blank = the level). On a level that levels only some kinds, the slider moves those kinds and the rest keep their own numbers. Tanks take the HP and shell damage of a player tank with that many plates (level × 8 ÷ 100). Knockdowns stay knockdowns. The giant and the bosses: type their HP and a hit; their blows then take that much HP. Kept with this level\'s other changes; Export, Import and Save level carry it.</div><div data-notr style="opacity:.55;margin-top:4px;font-size:10.5px">PRESET (12/13): with NEW PVE on, every campaign level starts on a straight line — level 1 → enemy level 0, level 300 → 140 (180 → 84). Levels past 100 keep climbing at each curve\'s 90→100 pace (a rifleman: 48 HP at 100, ~64 at 140; tanks keep adding plates). A number you set, or one saved in the game, replaces the preset; PRESET puts it back.</div></div>'; }
+      +'<div data-notr style="opacity:.55;margin-top:6px;font-size:10.5px">Each enemy takes its source\'s Battlegrounds stats at this level (a man\'s; Sarge\'s iron; a machine\'s garage, the level buying its plates). A kind\'s own box overrides the level (blank = the level). On a level that levels only some kinds, the slider moves those kinds and the rest keep their own numbers. Tanks take the HP and shell damage of a player tank with that many plates (level × 8 ÷ 100). Knockdowns do not stay knockdowns (12/13): bazooka, grenadier and tank shells land their level damage; only jeeps and officers, which have no damage number, keep the game\'s knock. The mortar shell follows Skylar\'s line: 1.65 at level 0, 13 at 50, 26 at 100. The giant and the bosses: type their HP and a hit; their blows then take that much HP. Kept with this level\'s other changes; Export, Import and Save level carry it.</div><div data-notr style="opacity:.55;margin-top:4px;font-size:10.5px">PRESET (12/13): with NEW PVE on, every campaign level starts on a straight line — level 1 → enemy level 0, level 300 → 140 (180 → 84). Levels past 100 keep climbing at each curve\'s 90→100 pace (a rifleman: 48 HP at 100, ~64 at 140; tanks keep adding plates). A number you set, or one saved in the game, replaces the preset; PRESET puts it back.</div></div>'; }
   function elvMount(box){ var fb=box.querySelector('#gvtxElvBody'); var open=false; var tg=box.querySelector('#gvtxElvToggle');
     tg.onclick=function(){ open=!open; fb.style.display=open?'block':'none'; elvRender(1); }; tg.__open=function(){ return open; };
     var all=fb.querySelector('#gvtxElvAll');
@@ -2829980,7 +2829985,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       h+='<span data-notr title="'+tip+'">'+(ELV_NAME[t]||t)+'</span>'
         +'<input data-notr data-elvk="'+t+'" type="number" min="0" max="'+elvMax()+'" step="1" value="'+own+'" placeholder="'+(r && r.all!=null? r.all : elvEqTxt(elvEquiv(t)))+'" title="'+(L!=null? 'level '+L : 'no number: plays its own HP on this level, about level '+elvEqTxt(elvEquiv(t)).slice(1))+'" style="width:36px;'+inS+'">'
         +'<span data-notr style="text-align:right">'+(hp!=null? hp : '<span style="opacity:.6" title="its own HP on this level">'+(elvOwnCalc(t)!=null? elvOwnCalc(t) : 'own')+'</span>')+'</span>'
-        +'<span data-notr style="text-align:right"'+(ELV_KNOCK[t]? ' title="its hits are knockdowns in the campaign, as in the game: the level sets its HP"' : '')+'>'+(ELV_KNOCK[t]? '<span style="opacity:.75">knock</span>' : (hit!=null? (hit>0? hit.toFixed(2) : '—') : '<span style="opacity:.5">own</span>'))+'</span>'; });
+        +'<span data-notr style="text-align:right"'+(ELV_KNOCK[t]? ' title="no damage number for this kind: it keeps the game\'s knockdown; the level sets its HP"' : '')+'>'+(ELV_KNOCK[t]? '<span style="opacity:.75">knock</span>' : (hit!=null? (hit>0? hit.toFixed(2) : '—') : '<span style="opacity:.5">own</span>'))+'</span>'; });
     h+='</div>';
     if(!tw.length) h='<div data-notr style="opacity:.75">No enemy on this level takes a level: Wyatt\'s list covers the tan army (and the jet). Dinos, yetis, outlaws, bears, gnomes and the like keep their own numbers; a boss can be typed in below.</div>';
     tab.innerHTML=h;
