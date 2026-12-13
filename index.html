@@ -2828925,6 +2828925,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       +'<span id="gvtxRk" data-dsw-keep data-notr style="min-width:24px;text-align:center;font-weight:800;color:#FFD24A">80</span>'
       +'<button id="gvtxRkUp" title="all your units 5 levels higher" style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">+</button>'
       +'<button id="gvtxBuffs" data-notr title="Profile buffs (favor pick and soul on the rifleman, a level-100 pick on every unit). AUTO = only where a real player could have them: a level-100 pick on a unit at level 100, favor past campaign level 200, soul past level 90 (parks: units at level 100). ON = always. OFF = never. Tap to switch; the level restarts." style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer;margin-left:4px;white-space:nowrap">BUFFS: AUTO</button>'
+      +'<button id="gvtxPve" data-notr title="NEW PVE (Skylar 12/13, for launch balancing): ON = the big Mac\'s enemy-scaling removal (RVU: campaign enemy HP curves, group-size multipliers, opening/L5-20/TPB2 bundles, elite kits, crate HP, boss share; park enemy curves) switched ON in this tester, so enemies play at their plain unit values. Built into live but still switched off there. OFF = the game as live plays it today. Tap to switch; the level restarts." style="padding:3px 8px;border:0;border-radius:5px;background:#2e5a3a;color:#fff;font:inherit;cursor:pointer;margin-left:4px;white-space:nowrap">NEW PVE: ON</button>'
       +'<span style="width:1px;height:18px;background:#555;margin:0 3px"></span>'
       +'<span style="opacity:.7">SARGE</span>'
       +'<select id="gvtxSarge" data-dsw-keep data-notr title="your Sarge\'s weapon (restarts the level)" style="padding:3px 4px;border-radius:5px;border:1px solid #555;background:#111;color:#FFD24A;font:inherit;cursor:pointer"></select>'
@@ -2829002,6 +2829003,20 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       try{ if(n==='auto') localStorage.removeItem(BUF_K); else localStorage.setItem(BUF_K, n); }catch(e){} bufShow();
       clearTimeout(rkT); rkT=setTimeout(function(){ try{ if(gvtxRestart() && S.floats) S.floats.push({x:W/2, y:120, txt:'BUFFS: '+bufMode().toUpperCase(), t:0, col:'#FFD24A'}); }catch(e){} }, 700); };
     bufShow(); setInterval(bufShow, 1500);
+    // NEW PVE switch (Skylar 12/13, launch balancing): live 38.21+ carries the big Mac's RVU (card 6058 E+F: campaign enemy scaling +
+    // park curves removed) with RVU.on 0. ON (default) sets RVU.on=1 here so levels are balanced against plain unit values; OFF = live
+    // today. Applied every 0.5 s (levelCfg/parkCfg read it at level start), so a tap restarts the level. window.gvtxNewPve() = on?
+    var PVE_K='gvtx_newpve';
+    function pveOn(){ try{ return localStorage.getItem(PVE_K)!=='off'; }catch(e){ return true; } }
+    window.gvtxNewPve=pveOn;
+    function pveApply(){ try{ if(typeof RVU==='object' && RVU){ RVU.on=pveOn()? 1 : 0; } }catch(e){} }
+    pveApply(); setInterval(pveApply, 500);
+    function pveShow(){ var el=b.querySelector('#gvtxPve'); if(!el) return; var on=pveOn(), ok=(typeof RVU==='object' && RVU);
+      el.textContent='NEW PVE: '+(ok? (on? 'ON' : 'OFF') : 'N/A'); el.style.background=!ok? '#555' : on? '#2e5a3a' : '#5a2e2e'; }
+    b.querySelector('#gvtxPve').onclick=function(){ var n=pveOn()? 'off' : 'on';
+      try{ if(n==='on') localStorage.removeItem(PVE_K); else localStorage.setItem(PVE_K, 'off'); }catch(e){} pveApply(); pveShow();
+      clearTimeout(rkT); rkT=setTimeout(function(){ try{ if(gvtxRestart() && S.floats) S.floats.push({x:W/2, y:120, txt:'NEW PVE: '+(pveOn()? 'ON' : 'OFF'), t:0, col:'#7CFC9A'}); }catch(e){} }, 700); };
+    pveShow(); setInterval(pveShow, 1500);
     rkShow(); setInterval(rkShow, 1500);
     // SARGE weapon dropdown (Skylar 12/9): same as the menu's equip (META.sargeWeapon + saveMeta), then restart the level.
     var sel=b.querySelector('#gvtxSarge');
