@@ -2829895,7 +2829895,11 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     try{ return { done:true, v:o.apply(self, args) }; } finally{ src.pipN=p0; src.dmgX=x0; src.dsmRaw=r0; try{ ELV.last.h1=+(+(u.hits||0)).toFixed(3); ELV.last.dead=!!u.dead; }catch(e){} } }
   function elvWrapHit(){ try{ if(typeof tanHit!=='function' || tanHit.__gvtxElv) return; var o=tanHit;
     var w=function(u,fx,fy,src){
-      if(!src || typeof src!=='object' || src.dsmRaw || !u) return o.apply(this, arguments);
+      // 12/13 Skylar (level 127: a level-59 mortar did 2 to rank-42 riflemen): the game lands a tan MORTAR shell as a share of the
+      // target's grit (foeSplash: pipN = gritCap x TAN_MORTAR_F) and marks the foe dsmRaw, so neither level hook ever reached it.
+      // A leveled kind that is not a knockdown lands its LEVEL damage from a splash too (the player's mortar at that level).
+      var spl=(src && typeof src==='object' && ELV.splash===src && ELV_SRC[src.type] && !ELV_KNOCK[src.type] && (src.__elvL!=null || elvOf(src.type)!=null));
+      if(!src || typeof src!=='object' || (src.dsmRaw && !spl) || !u) return o.apply(this, arguments);
       var D=0; try{ D=elvBlow(src); }catch(e){ D=0; } if(!(D>0)) return o.apply(this, arguments);
       var res=(src.type==='tanrifle' && u.type==='mgunner' && typeof MG_RIFLE_RESIST==='number')? MG_RIFLE_RESIST : 1;   // the campaign's own rifle-on-MG resist (tanHit's term when no pipN rides)
       var r=elvLand(o, this, arguments, u, src, D, res); if(!r.done) return o.apply(this, arguments); ELV.n.hits++; return r.v; };
