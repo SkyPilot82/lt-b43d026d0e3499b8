@@ -1971382,7 +1971382,7 @@ if(aptOn()) try{
 
 
 var BAL={ on:(function(){ try{ const q=/[?&]bal=([01])/.exec(location.search||''); if(q){ if(q[1]==='0') localStorage.setItem('gvt_bal','0'); else localStorage.removeItem('gvt_bal'); } return localStorage.getItem('gvt_bal')==='0'? 0 : 1; }catch(e){ return 1; } })(),
-  reach:1, six:1, X:0.95, N6:6, C:[1640,303], old:{}, err:0 };TUNT('BAL',BAL);
+  reach:1, six:1, X:0.98, N6:6, C:[1640,303], old:{}, err:0 };TUNT('BAL',BAL);   /* 12/13 Skylar: a tan man reaches 98% of his green twin (was 95%) — the player fires a touch earlier, nothing more */
 const BAL_TWIN={ tanrifle:'rifleman', tanmg:'mgunner', crawler:'mgunner', tanbazooka:'bazooka', tangrenadier:'grenadier', tanflame:'flame', tancommando:'commando' };
 const BAL_WAVE={ at:0, k:'C', men:[['sarge',-28,0],['bazooka',24,-22],['rifleman',24,22]] };
 
@@ -2828924,8 +2828924,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       +'<button id="gvtxRkDn" title="all your units 5 levels lower" style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">−</button>'
       +'<span id="gvtxRk" data-dsw-keep data-notr style="min-width:24px;text-align:center;font-weight:800;color:#FFD24A">80</span>'
       +'<button id="gvtxRkUp" title="all your units 5 levels higher" style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">+</button>'
-      +'<button id="gvtxRkAuto" data-notr title="UNITS PRESET (Skylar 12/13): AUTO = your army\'s level follows the campaign level you open — a straight line, level 1 → 1, level 300 → 100 (the rank cap), so each level is tested at about the rank a player has there. − / + switch to MANUAL (the number then sticks across levels). Tap AUTO to put the preset back. Parks: no preset." style="padding:3px 8px;border:0;border-radius:5px;background:#2e5a3a;color:#fff;font:inherit;cursor:pointer;font-size:11px">AUTO</button>'
-      +'<button id="gvtxBuffs" data-notr title="Profile buffs (favor pick and soul on the rifleman, a level-100 pick on every unit). AUTO = only where a real player could have them: a level-100 pick on a unit at level 100, favor past campaign level 200, soul past level 90 (parks: units at level 100). ON = always. OFF = never. Tap to switch; the level restarts." style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer;margin-left:4px;white-space:nowrap">BUFFS: AUTO</button>'
+      +'<button id="gvtxRkAuto" data-notr title="UNITS PRESET (Skylar 12/13): AUTO = your army\'s level follows the campaign level you open — a straight line, level 1 → 0, level 300 → 100 (the rank cap), so each level is tested at about the rank a player has there. − / + switch to MANUAL (the number then sticks across levels). Tap AUTO to put the preset back. Parks: no preset." style="padding:3px 8px;border:0;border-radius:5px;background:#2e5a3a;color:#fff;font:inherit;cursor:pointer;font-size:11px">AUTO</button>'
+      +'<button id="gvtxBuffs" data-notr title="Profile buffs (favor pick and soul on the rifleman, a level-100 pick on every unit, the maxed garage, the seeded Lab parts). AUTO = only where a real player could have them: a level-100 pick on a unit at level 100, favor past campaign level 200, soul past level 90 (parks: units at level 100); garage plates = the UNITS level\'s tier (level × 8 ÷ 100, exactly what an enemy machine of that level has), engines only at 100; the four seeded Lab parts switched off once (the Lab panel is yours after that). ON = always, the maxed save. OFF = never. Tap to switch; the level restarts." style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer;margin-left:4px;white-space:nowrap">BUFFS: AUTO</button>'
       +'<button id="gvtxPve" data-notr title="NEW PVE (Skylar 12/13, for launch balancing): ON = the big Mac\'s enemy-scaling removal (RVU: campaign enemy HP curves, group-size multipliers, opening/L5-20/TPB2 bundles, elite kits, crate HP, boss share; park enemy curves) switched ON in this tester, so enemies play at their plain unit values. Built into live but still switched off there. OFF = the game as live plays it today. Tap to switch; the level restarts." style="padding:3px 8px;border:0;border-radius:5px;background:#2e5a3a;color:#fff;font:inherit;cursor:pointer;margin-left:4px;white-space:nowrap">NEW PVE: ON</button>'
       +'<span style="width:1px;height:18px;background:#555;margin:0 3px"></span>'
       +'<span style="opacity:.7">SARGE</span>'
@@ -2828985,12 +2828985,12 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     // before any man deploys). AUTO is the default; - / + switch to MANUAL (sticks across levels); AUTO again re-applies. Parks: none.
     var RKA_K='gvtx_units_auto';
     function rkAutoOn(){ try{ return localStorage.getItem(RKA_K)!=='off'; }catch(e){ return true; } }
-    function rkPreset(n){ n=n|0; return (n>=1 && n<=300)? Math.max(1, Math.min(100, Math.round(1+99*(n-1)/299))) : null; }
+    function rkPreset(n){ n=n|0; return (n>=1 && n<=300)? Math.max(0, Math.min(100, Math.round(100*(n-1)/299))) : null; }   // 12/13 Skylar: level 1 -> 0 (the enemy preset is 0 there too: a true 0-vs-0 start), level 300 -> 100
     function rkAutoApply(n){ if(!rkAutoOn()) return false; var p=rkPreset(n); if(p==null) return false; if(rkNow()!==p){ try{ setAll(p); }catch(e){} } rkShow(); return true; }
     window.gvtxUnitsPreset=rkPreset; window.gvtxRkAuto=rkAutoApply; window.gvtxUnitsAuto=rkAutoOn;
     function rkAutoShow(){ var el=b.querySelector('#gvtxRkAuto'); if(!el) return; var on=rkAutoOn(), c=gvtxCur(), p=(c && !c.park)? rkPreset(c.n) : null;
       el.textContent=on? 'AUTO' : 'MANUAL'; el.style.background=on? '#2e5a3a' : '#5a4a2e';
-      var rk=b.querySelector('#gvtxRk'); if(rk){ rk.title=on? (p!=null? 'preset for level '+c.n+' (level 1 → 1 … level 300 → 100)' : 'AUTO: a campaign level sets this when it starts') : 'set by hand (MANUAL)'; rk.style.color=on? '#FFD24A' : '#F2E3C4'; } }
+      var rk=b.querySelector('#gvtxRk'); if(rk){ rk.title=on? (p!=null? 'preset for level '+c.n+' (level 1 → 0 … level 300 → 100)' : 'AUTO: a campaign level sets this when it starts') : 'set by hand (MANUAL)'; rk.style.color=on? '#FFD24A' : '#F2E3C4'; } }
     b.querySelector('#gvtxRkAuto').onclick=function(){ var on=!rkAutoOn(); try{ if(on) localStorage.removeItem(RKA_K); else localStorage.setItem(RKA_K,'off'); }catch(e){} rkAutoShow();
       if(on){ var c=gvtxCur(); if(c && !c.park && rkPreset(c.n)!=null && rkNow()!==rkPreset(c.n)){ rkAutoApply(c.n); clearTimeout(rkT); rkT=setTimeout(function(){ try{ if(gvtxRestart()) S.floats && S.floats.push({x:W/2, y:120, txt:'YOUR UNITS: LEVEL '+rkNow()+' (PRESET)', t:0, col:'#FFD24A'}); }catch(e){} }, 700); } } };
     rkAutoShow(); setInterval(rkAutoShow, 1500);
@@ -2829021,6 +2829021,22 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       try{ if(n==='auto') localStorage.removeItem(BUF_K); else localStorage.setItem(BUF_K, n); }catch(e){} bufShow();
       clearTimeout(rkT); rkT=setTimeout(function(){ try{ if(gvtxRestart() && S.floats) S.floats.push({x:W/2, y:120, txt:'BUFFS: '+bufMode().toUpperCase(), t:0, col:'#FFD24A'}); }catch(e){} }, 700); };
     bufShow(); setInterval(bufShow, 1500);
+    // GARAGE + ENHANCEMENTS UNDER THE SAME SWITCH (Skylar 12/13, "no other buff leaks"): the seed is a maxed save — every machine at
+    // 8 plates with an engine, and four Lab parts on (returntosender, callcavalry, thegong, wholecavalry). An enemy machine at level L
+    // plays as the player's with round(L*8/100) plates (elvTier), so AUTO/OFF fit the garage to the UNITS level the same way
+    // (plates = tier; engines only at level 100) and switch the seeded parts off ONCE per browser (the Lab panel is yours after that).
+    // ON = the maxed save, as before. Re-checked every second (the seed's garageTop runs a few seconds after load).
+    var GAR_KEYS=['bfjeep','bftank','jeep3','tank3','dogfighter','bomber'], GAR_ENG=['bfjeep','bftank','dogfighter','bomber'];
+    function garTier(){ var r=rkNow(), T=(typeof VEH_TIERS==='number')? VEH_TIERS : 8; return Math.max(0, Math.min(T, Math.round(r*T/100))); }
+    function garFit(){ try{ if(typeof META!=='object' || !META || typeof saveMeta!=='function') return; var m=bufMode(), T=(typeof VEH_TIERS==='number')? VEH_TIERS : 8;
+        var tier=(m==='on')? T : garTier(), eng=(m==='on' || rkNow()>=100), ch=false;
+        META.vehUp=(META.vehUp && typeof META.vehUp==='object')? META.vehUp : {}; GAR_KEYS.forEach(function(k){ if((META.vehUp[k]|0)!==tier){ META.vehUp[k]=tier; ch=true; } });
+        var E=Array.isArray(META.vehEng)? META.vehEng : []; var want=eng? GAR_ENG.slice() : []; if(E.slice().sort().join()!==want.slice().sort().join()){ META.vehEng=want; ch=true; }
+        if(ch){ saveMeta(); try{ localStorage.setItem('gvtx_garage1','1'); }catch(e){} } }catch(e){} }
+    function enhFit(){ try{ if(bufMode()==='on' || typeof META!=='object' || !META || !META.enh || !Array.isArray(META.enh.on)) return; if(localStorage.getItem('gvtx_enh_off1')==='1') return;
+        if(META.enh.on.length){ META.enh.on=[]; if(typeof saveMeta==='function') saveMeta(); } localStorage.setItem('gvtx_enh_off1','1'); }catch(e){} }
+    window.gvtxGarTier=garTier;
+    setTimeout(function(){ garFit(); enhFit(); }, 2500); setInterval(garFit, 1000); setTimeout(enhFit, 5000);
     // NEW PVE switch (Skylar 12/13, launch balancing): live 38.21+ carries the big Mac's RVU (card 6058 E+F: campaign enemy scaling +
     // park curves removed) with RVU.on 0. ON (default) sets RVU.on=1 here so levels are balanced against plain unit values; OFF = live
     // today. Applied every 0.5 s (levelCfg/parkCfg read it at level start), so a tap restarts the level. window.gvtxNewPve() = on?
