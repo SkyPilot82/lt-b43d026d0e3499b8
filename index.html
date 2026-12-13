@@ -2829182,7 +2829182,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
         p.querySelector('#gvtxLabX').onclick=function(){ p.style.display='none'; };
         p.querySelector('#gvtxLabAllOn').onclick=function(){ LAB_UNITS.forEach(function(u){ setUnit(u,true); }); save(); render(); };
         p.querySelector('#gvtxLabAllOff').onclick=function(){ LAB_UNITS.forEach(function(u){ setUnit(u,false); }); save(); render(); };
-        p.querySelector('#gvtxLabRestart').onclick=function(){ var s=S9(); if(!inPlay()) return; dirty=false; try{ gvtxRestart(); S.floats && S.floats.push({x:W/2, y:120, txt:'LAB UPGRADES SET', t:0, col:'#FFD24A'}); }catch(e){} render(); };
+        p.querySelector('#gvtxLabRestart').onclick=function(){ var s=S9(); if(!inPlay()) return; dirty=false; try{ gvtxRestart(true); S.floats && S.floats.push({x:W/2, y:120, txt:'LAB UPGRADES SET', t:0, col:'#FFD24A'}); }catch(e){} render(); };
         p.querySelector('#gvtxLabBody').addEventListener('click', function(ev){ var b=ev.target.closest && ev.target.closest('button[data-lab]'); if(!b) return; var a=b.getAttribute('data-lab'), u=b.getAttribute('data-u'), id=b.getAttribute('data-id');
           if(a==='sec'){ openSec[u]=!openSec[u]; render(); return; }
           if(a==='uon') setUnit(u,true); else if(a==='uoff') setUnit(u,false); else if(a==='t') setOn(id, !isOn(id));
@@ -2829306,10 +2829306,15 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   setInterval(mountDeployStrip, 1200);
 
   // --- Pause button: freeze the game (S.speed=0) and resume ---
+  // 12/13 Skylar: a variable changed WHILE PAUSED does not restart the level each time; the restart waits (RT_PEND) and runs ONCE on resume.
+  var RT_PEND=0;
   function isPaused(){ try{ return (typeof S==='object' && S && S.speed===0); }catch(e){ return false; } }
+  function levelOver(){ try{ return !!(typeof S==='object' && S && S.__gvtxEnd && S.__gvtxEnd.cfg===S.cfg && S.mode==='play'); }catch(e){ return false; } }
   function togglePause(){
     try{ if(!(typeof S==='object' && S)) return;
-      if(S.speed===0){ S.speed=(S.__gvtxPrev||1); } else { S.__gvtxPrev=(S.speed||1); S.speed=0; }
+      if(levelOver()) return;                    // the level is over: the card's buttons take it from here
+      if(S.speed===0){ S.speed=(S.__gvtxPrev||1); if(RT_PEND){ RT_PEND=0; edToast(''); gvtxRestart(true); } }
+      else { S.__gvtxPrev=(S.speed||1); S.speed=0; }
     }catch(e){}
   }
   function mountPauseButton(){
@@ -2829321,9 +2829326,36 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
         +'background:#8a5a2e;color:#fff;font:700 13px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)';
       b.onclick=togglePause; document.body.appendChild(b); }
     b.style.display='';
-    var p=isPaused(); b.textContent=p?'▶ Resume':'⏸ Pause'; b.style.background=p?'#5a7d3a':'#8a5a2e';
+    var p=isPaused(), ov=levelOver(); b.textContent=ov? '⏹ Level over' : p? (RT_PEND? '▶ Resume · restart' : '▶ Resume') : '⏸ Pause'; b.style.background=ov? '#444' : p? '#5a7d3a' : '#8a5a2e';
+    b.title=ov? 'the fight ended; use the card in the middle' : p? (RT_PEND? 'resume: the level restarts once, with every change you made while paused' : 'resume the fight') : 'freeze the fight (changes made while paused apply in ONE restart on resume)';
   }
   setInterval(mountPauseButton, 500);
+
+  // --- WIN / LOSE = PAUSE (Skylar 12/13: "when you beat or lose a level just pause the game, don't go to the next screen") ---
+  // endBattle(win) is the game's one door to the result screens; the tester stops the fight on the field instead and shows a card
+  // (Restart · Next level · the game's result screen). GVTX.endPause(0) puts the game's own flow back.
+  var END_ON=1;
+  function endHook(){ try{ if(typeof endBattle!=='function' || endBattle.__gvtx) return; var o=endBattle;
+    var w=function(win){ try{ if(END_ON && typeof S==='object' && S && S.mode==='play' && !S.bf && !S.coop && !S.__gvtxForceEnd && gvtxCur()){
+          if(levelOver()) return; S.__gvtxEnd={ win:!!win, cfg:S.cfg, wave:S.wave|0, t:S.t }; S.__gvtxPrev=1; S.speed=0; RT_PEND=0; edToast(''); endCard(!!win); return; } }catch(e){}
+      return o.apply(this, arguments); };
+    w.__gvtx=1; endBattle=w; }catch(e){} }
+  endHook(); setInterval(endHook, 1000);
+  function endCard(win){ var c=document.getElementById('gvtxEndCard'); if(!c){ c=document.createElement('div'); c.id='gvtxEndCard'; c.setAttribute('data-notr','1'); c.setAttribute('data-dsw-keep','1');
+      c.style.cssText='position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:2147483647;background:rgba(20,22,18,.94);color:#edeadf;border:2px solid #6b5330;border-radius:12px;padding:14px 18px;font:700 14px/1.4 system-ui;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.6);min-width:300px';
+      document.body.appendChild(c); }
+    var n=gvtxCur(), E=S.__gvtxEnd||{};
+    c.innerHTML='<div style="font-size:20px;color:'+(win? '#9fdc6a' : '#ff9a8a')+'">'+(win? 'LEVEL WON ✓' : 'LEVEL LOST ✗')+'</div>'
+      +'<div style="opacity:.75;font-weight:500;margin:4px 0 10px">The tester paused the fight here (no result screen). Wave '+(E.wave|0)+' · '+Math.round(E.t||0)+' s · '+Math.round(S.lives||0)+' lives</div>'
+      +'<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button id="gvtxEndRestart" style="'+btnS('#3a6ea5')+';padding:6px 10px;font-size:13px">Restart level</button>'
+      +(n && !n.park? '<button id="gvtxEndNext" style="'+btnS('#3a5a2e')+';padding:6px 10px;font-size:13px">Next level</button>' : '')
+      +'<button id="gvtxEndScreen" style="'+btnS()+';padding:6px 10px;font-size:13px">Game\'s result screen</button></div>';
+    c.style.display='';
+    c.querySelector('#gvtxEndRestart').onclick=function(){ endCardHide(); gvtxRestart(true); };
+    var nx=c.querySelector('#gvtxEndNext'); if(nx) nx.onclick=function(){ endCardHide(); S.__gvtxEnd=null; GVTX.level(n.n+1); };
+    c.querySelector('#gvtxEndScreen').onclick=function(){ var e=S.__gvtxEnd; endCardHide(); try{ S.__gvtxEnd=null; S.speed=1; S.__gvtxForceEnd=1; endBattle(e? e.win : false); }catch(err){} finally{ S.__gvtxForceEnd=0; } }; }
+  function endCardHide(){ var c=document.getElementById('gvtxEndCard'); if(c) c.style.display='none'; }
+  setInterval(function(){ try{ var c=document.getElementById('gvtxEndCard'); if(c && c.style.display!=='none' && !levelOver()) c.style.display='none'; }catch(e){} }, 500);
 
   // --- Save level (local tester only): write this level's changes (waves, obstacles, enemy levels) into the game file ---
   function saveLevel(){ edSync(); var btn=document.getElementById('gvtxSave'); if(!ED || ED.dead) return; var k=ED.key, e=edAll()[k];
@@ -2829381,8 +2829413,10 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     box=document.createElement('div'); box.id='gvtxObst';
     box.style.cssText='position:fixed;left:8px;bottom:44px;z-index:2147483646;display:flex;flex-wrap:wrap;gap:3px;'
       +'align-items:center;max-width:70vw;touch-action:none;background:rgba(30,24,16,.84);padding:5px 6px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.4)';
-    var tag=document.createElement('span'); tag.textContent='OBSTACLES'; tag.style.cssText='color:#c6a079;font:700 10px/1.6 system-ui;align-self:center;margin-right:2px';
-    box.appendChild(tag);
+    var tag=document.createElement('span'); tag.textContent='OBSTACLES'; tag.style.cssText='color:#c6a079;font:700 10px/1.6 system-ui;align-self:center;margin-right:2px;cursor:pointer';
+    tag.title='click to fold this strip away / open it again'; box.appendChild(tag);
+    // 12/13 Skylar: the strip folds to its label and opens again on a click
+    var folded=false; tag.onclick=function(){ folded=!folded; [].slice.call(box.children).forEach(function(c){ if(c!==tag) c.style.display=folded? 'none' : ''; }); tag.textContent=folded? 'OBSTACLES ▸' : 'OBSTACLES'; if(folded && ERASER) toggleEraser(); };
     OBST.forEach(function(ob){ var b=document.createElement('button'); b.textContent=ob.label;
       b.style.cssText='padding:3px 7px;border:0;border-radius:5px;background:#5a4a30;color:#EDEADF;font:600 11px/1.1 system-ui;cursor:grab;touch-action:none';
       b.title=ob.label+': drag onto the field';
@@ -2829392,7 +2829426,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     clr.title='remove all obstacles you added'; clr.onclick=obstClear; box.appendChild(clr);
     var ers=document.createElement('button'); ers.id='gvtxEraseBtn'; ers.textContent='Erase';
     ers.style.cssText='padding:3px 7px;border:0;border-radius:5px;background:#3a3f33;color:#ddd;font:600 11px/1.1 system-ui;cursor:pointer';
-    ers.title='eraser: click obstacles to remove them one at a time; click Erase again to stop'; ers.onclick=toggleEraser; box.appendChild(ers);
+    ers.title='eraser: click obstacles to remove them one at a time (the level\'s own ones too; those stay erased with this level\'s changes); click Erase again to stop'; ers.onclick=toggleEraser; box.appendChild(ers);
     document.body.appendChild(box);
   }
   // keep the Erase button highlighted while eraser mode is on
@@ -2829406,14 +2829440,23 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   var ERASER=false;
   var ERASER_CUR="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Cg transform='rotate(-32 13 15)'%3E%3Crect x='4' y='11' width='16' height='9' rx='2' fill='%23f0a6a6' stroke='%23333' stroke-width='1.5'/%3E%3Crect x='4' y='11' width='6' height='9' rx='2' fill='%23d6d6d6' stroke='%23333' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E\") 5 18, crosshair";
   function toggleEraser(){ ERASER=!ERASER; refreshEraseBtn(); }
-  function obstacleAt(wx,wy){
+  // ERASING THE LEVEL'S OWN OBSTACLES (Skylar 12/13): the eraser also takes a rock / pond / pit the level starts with; each one erased is
+  // kept with the level's changes as obstDel [{k,x,y}] (the normal-width map's space, like placed obstacles), applied again when the level
+  // (re)starts here, and carried by Export / Import / Save level. NOTE: the live game does not read obstDel yet (needs a game change).
+  function obstDelNorm(kind, o){ var gk=(ED && ED.gk)||1, off=(ED && ED.off)||0; return (kind==='rocks')? { k:'rock', x:Math.round(o.x/gk), y:Math.round(o.y-off) } : { k:(kind==='ponds')? 'pond' : 'pit', x:Math.round(o.x), y:Math.round(o.y) }; }
+  function obstDelApply(list){ try{ var t=terr(); if(!t || !list || !list.length) return 0; var n=0;
+      list.forEach(function(d){ var key=(d.k==='rock')? 'rocks' : (d.k==='pond')? 'ponds' : 'pits', arr=t[key]||[];
+        for(var i=0;i<arr.length;i++){ var o=arr[i]; if(o.__gvtx) continue; var q=obstDelNorm(key, o); if(Math.abs(q.x-d.x)<=3 && Math.abs(q.y-d.y)<=3){ arr.splice(i,1); n++; break; } } });
+      return n; }catch(e){ return 0; } }
+  function obstDelAdd(kind, o){ if(!ED || ED.dead) return; ED.obstDel=ED.obstDel||[]; var q=obstDelNorm(kind, o); if(!ED.obstDel.some(function(d){ return d.k===q.k && d.x===q.x && d.y===q.y; })) ED.obstDel.push(q); edSync(); }
+  function obstacleAt(wx,wy,any){
     var t=terr(); if(!t) return null;
     var groups=[['pits',t.pits],['ponds',t.ponds],['rocks',t.rocks]];
     for(var gi=0;gi<groups.length;gi++){ var arr=groups[gi][1]||[];
-      for(var i=arr.length-1;i>=0;i--){ var o=arr[i]; if(!o.__gvtx) continue; var hit;
+      for(var i=arr.length-1;i>=0;i--){ var o=arr[i]; if(!o.__gvtx && !any) continue; var hit;
         if(o.rx!=null){ var nx=(wx-o.x)/(o.rx+10), ny=(wy-o.y)/(o.ry+10); hit=(nx*nx+ny*ny)<1; }
         else { hit=Math.hypot(wx-o.x,wy-o.y) < ((o.r||26)+8); }
-        if(hit) return { arr:arr, idx:i, obj:o }; } }
+        if(hit) return { arr:arr, idx:i, obj:o, kind:groups[gi][0] }; } }
     return null;
   }
   function cvWorld(cx,cy,r){ var Wv=(typeof W!=='undefined')?W:1240, Hv=(typeof WORLD_H!=='undefined')?WORLD_H:600;
@@ -2829427,8 +2829470,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       ov.addEventListener('pointerdown', function(ev){
         ev.preventDefault(); ev.stopPropagation();
         var cv=document.getElementById('cv'); if(!cv) return; var r=cv.getBoundingClientRect();
-        var w=cvWorld(ev.clientX,ev.clientY,r); var h=obstacleAt(w.x,w.y);
-        if(ERASER){ if(h) h.arr.splice(h.idx,1); return; }
+        var w=cvWorld(ev.clientX,ev.clientY,r); var h=obstacleAt(w.x,w.y,ERASER);
+        if(ERASER){ if(h){ if(!h.obj.__gvtx) obstDelAdd(h.kind, h.obj); h.arr.splice(h.idx,1); } return; }
         if(!h) return;
         var o=h.obj;
         function mv(e){ var r2=cv.getBoundingClientRect(); var ww=cvWorld(e.clientX,e.clientY,r2); o.x=ww.x; o.y=ww.y; }
@@ -2829456,9 +2829499,30 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   }, true);
 
   // --- Wave inspector / editor + Export ---
-  var ADDABLE=['tanrifle','tanmg','crawler','officer','tansniper','tanpistol2','tanshotgun','tanflame','tanmortar','tangrenadier','tanbazooka','tanradio','tanmedic','tancommando','tanspy','clicksweeper','jeep','tankv2','bigtank','skyfighter','giant'];
-  var FRIEND={tanrifle:'Rifleman',tanmg:'M.Gunner',crawler:'Crawler',officer:'Officer',tansniper:'Sniper',tanpistol2:'Turncoat',tanshotgun:'Shotgun',tanflame:'Flame',tanmortar:'Mortar',tangrenadier:'Grenadier',tanbazooka:'Bazooka',tanradio:'Radio',tanmedic:'Medic',tancommando:'Commando',tanspy:'Spy',clicksweeper:'Sweeper',jeep:'Jeep',tank:'V1 Tank',tankv2:'V2 Tank',bigtank:'V3 Tank',bigtank2:'V3 Tank',cmdtank:'Command Tank',skyfighter:'Jet',giant:'Giant'};
-  function fname(t){ return FRIEND[t]||t; }
+  // 12/13 Skylar: crawler gone (Wyatt removed them; a crawler in a wave plays as a machine gunner), V2 Jeep added, the jet is the Dogfighter
+  // and the Dogfighter V2 (skyace) joins it; the campaign's bosses come from bossList() (every boss a campaign level fields, 1-300).
+  var ADD_MEN=['tanrifle','tanmg','officer','tansniper','tanpistol2','tanshotgun','tanflame','tanmortar','tangrenadier','tanbazooka','tanradio','tanmedic','tancommando','tanspy','clicksweeper'];
+  var ADD_VEH=['jeep','jeepv2','tankv2','bigtank'], ADD_AIR=['skyfighter','skyace'], AIR={ skyfighter:1, skyace:1 };
+  var ADDABLE=ADD_MEN.concat(ADD_VEH, ADD_AIR, ['giant']);
+  var FRIEND={tanrifle:'Rifleman',tanmg:'M.Gunner',crawler:'Crawler',officer:'Officer',tansniper:'Sniper',tanpistol2:'Turncoat',tanshotgun:'Shotgun',tanflame:'Flame',tanmortar:'Mortar',tangrenadier:'Grenadier',tanbazooka:'Bazooka',tanradio:'Radio',tanmedic:'Medic',tancommando:'Commando',tanspy:'Spy',clicksweeper:'Sweeper',jeep:'Jeep',jeepv2:'V2 Jeep',tank:'V1 Tank',tankv2:'V2 Tank',bigtank:'V3 Tank',bigtank2:'V3 Tank',cmdtank:'Command Tank',skyfighter:'Dogfighter',skyace:'Dogfighter V2',giant:'Giant'};
+  function fname(t){ if(FRIEND[t]) return FRIEND[t]; var b=bossOf(t); return b? b.name : t; }
+  // THE CAMPAIGN'S BOSSES (Skylar 12/13): every boss group a campaign level 1-300 fields (f:'boss', or a kind the game marks boss),
+  // with the game's own name (BOSSDEF title, else the group's name plate, else the kind's name) and the levels it appears on.
+  var BOSS_L=null;
+  function bossList(){ if(BOSS_L) return BOSS_L; var out=[], seen={}; try{ if(typeof levelCfg!=='function' || typeof FDEF!=='object') return [];
+      for(var n=1;n<=300;n++){ var c=null; try{ c=levelCfg(n); }catch(e){ c=null; } if(!c || !Array.isArray(c.waves)) continue;
+        c.waves.forEach(function(w){ (w && w.groups||[]).forEach(function(g){ if(!g || !g.t || !FDEF[g.t]) return; var isB=(g.f==='boss') || !!FDEF[g.t].boss; if(!isB) return;
+          var o=seen[g.t]; if(!o){ o=seen[g.t]={ t:g.t, lv:[], bnm:null, big:!!FDEF[g.t].boss }; out.push(o); } if(o.lv.indexOf(n)<0) o.lv.push(n); if(g.bnm && !o.bnm) o.bnm=String(g.bnm); }); }); }
+      out.forEach(function(o){ var bd=(typeof BOSSDEF==='object' && BOSSDEF && BOSSDEF[o.t])||null; var nm=(bd && bd.title)? String(bd.title) : (o.bnm || ((FDEF[o.t] && FDEF[o.t].name)? String(FDEF[o.t].name) : o.t));
+        o.name=nm.toLowerCase().replace(/(^|\s)\S/g, function(ch){ return ch.toUpperCase(); }); if(!o.big) o.name+=' ('+(FRIEND[o.t]||o.t)+')'; });
+      out.sort(function(a,b){ return a.lv[0]-b.lv[0]; }); }catch(e){ console.log('[gvtx] boss list: '+e); }
+    BOSS_L=out; return out; }
+  function bossOf(t){ try{ return bossList().filter(function(b){ return b.t===t; })[0]||null; }catch(e){ return null; } }
+  var ADD_HTML=null;
+  function addOptions(){ if(ADD_HTML) return ADD_HTML; var og=function(lab, L){ return '<optgroup label="'+lab+'">'+L.join('')+'</optgroup>'; }, op=function(v, l){ return '<option value="'+esc(v)+'">'+esc(l)+'</option>'; };
+    var B=bossList().map(function(b){ return op('boss:'+b.t, b.name+' · L'+b.lv[0]+(b.lv.length>1? ' +'+(b.lv.length-1) : '')); });
+    ADD_HTML=og('Men', ADD_MEN.map(function(t){ return op(t, fname(t)); }))+og('Machines', ADD_VEH.map(function(t){ return op(t, fname(t)); }))+og('Air', ADD_AIR.map(function(t){ return op(t, fname(t)); }))+(B.length? og('Bosses (the campaign\'s)', B) : og('Bosses', [op('boss:giant','Giant')]));
+    return ADD_HTML; }
   // --- LEVEL EDITS (Skylar 12/11): every change a tester makes in a level (waves, obstacles, enemy levels) is
   // kept PER LEVEL in this browser, so it survives reloads and coming back to the level later. Export puts every edited
   // level into ONE file. The local tester's Import reads one or more of those files and writes them into the game's
@@ -2829494,10 +2829558,13 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   // a level just started: remember how it was built, then lay this browser's changes for it back on
   function edBegin(){ var k=edKey(gvtxCur()); if(!k || !S.cfg){ ED=null; return; } if(ED && ED.cfg===S.cfg) return;
     var gk=(!S.park && S.gk>0)? S.gk : 1, off=(gk!==1 && typeof WORLD_H!=='undefined' && typeof H!=='undefined' && WORLD_H===H*2)? Math.round(H/2) : 0;
-    ED={ key:k, cfg:S.cfg, gk:gk, off:off };
+    ED={ key:k, cfg:S.cfg, gk:gk, off:off }; WV_SAY={};
+    noCrawlers(S.cfg.waves);   // 12/13: no crawlers (a restart the start hooks did not see)
     var w0=edClean(S.cfg.waves||[]); ED.base=canon(w0); ED.baseObst=canon(edObstNow());
-    var d=edAll()[k]||null;
-    if(d && Array.isArray(d.waves) && d.waves.length){ ED.draft=edClean(d.waves); S.cfg.waves=edClean(d.waves); } else ED.draft=w0;
+    var d=edAll()[k]||null, src0=edSrc(k)||{};
+    if(d && Array.isArray(d.waves) && d.waves.length){ ED.draft=edClean(d.waves); noCrawlers(ED.draft); S.cfg.waves=edClean(ED.draft); } else ED.draft=w0;
+    // built-in obstacles erased (12/13): the game file's saved list is the base; this browser's list (absolute) replaces it; both are applied here, since the game itself does not read obstDel yet
+    var dl=(d && Array.isArray(d.obstDel))? d.obstDel : (Array.isArray(src0.obstDel)? src0.obstDel : []); ED.baseDel=canon(edClean(Array.isArray(src0.obstDel)? src0.obstDel : [])); ED.obstDel=edClean(dl); obstDelApply(ED.obstDel);
     if(d && Array.isArray(d.obst)) edObstSet(d.obst);
     ED.elvBase=canon(elvPlain(elvBase(k))); ED.elv=(d && ('lvl' in d))? elvFrom(d, 'your change') : elvBase(k);
     ED.lvt={}; if(d) LVT_FIELDS.forEach(function(f){ if(f in d) ED.lvt[f]=edClean(d[f]); });
@@ -2829506,6 +2829573,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   function edEntry(){ if(!ED || ED.dead || !S.cfg || ED.cfg!==S.cfg) return undefined; var k=ED.key, e={};
     if(canon(ED.draft)!==ED.base) e.waves=edClean(ED.draft);
     var ob=edObstNow(); if(canon(ob)!==ED.baseObst) e.obst=ob;
+    if(canon(edClean(ED.obstDel||[]))!==ED.baseDel) e.obstDel=edClean(ED.obstDel||[]);
     var ev=elvPlain(ED.elv); if(canon(ev)!==ED.elvBase){ e.lvl=ev? ev.all : null; e.lvlK=ev? ev.k : {}; e.lvlC=ev? ev.c : {}; }
     LVT_FIELDS.forEach(function(f){ if(ED.lvt && (f in ED.lvt)) e[f]=edClean(ED.lvt[f]); });
     return Object.keys(e).length? e : null; }
@@ -2829521,12 +2829589,28 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   // wrap the game's level starts: save the level you are leaving, then set up the one starting
   function edHook(){ ['startCampaign','startPark'].forEach(function(nm){ var f=window[nm]; if(typeof f!=='function' || f.__gvtxEd) return;
     var w=function(){ edSync(); if(nm==='startCampaign'){ try{ var n0=arguments[0]|0; if(!n0) n0=Math.min((META.campaign|0)+1, campTop()); if(window.gvtxRkAuto) window.gvtxRkAuto(n0); }catch(e){} }   // UNITS PRESET: your army's level for this campaign level, before any man deploys
-      var r=f.apply(this,arguments); try{ edBegin(); }catch(e){ console.log('[gvtx] level edits: '+e); } return r; };
+      var r=f.apply(this,arguments); try{ gvtxAfterStart(); edBegin(); }catch(e){ console.log('[gvtx] level edits: '+e); } return r; };
     w.__gvtxEd=1; window[nm]=w; }); }
   setInterval(edHook, 500);
+  // --- right after any level start (Skylar 12/13) ---
+  // NO START BANNER: the "LEVEL n: NAME" plate and its boss / "next new boss" plates (lsbAnn -> S.ann; a briefing parks it in COMM.heldAnn)
+  //   were naming bosses that are not on the level (level 22: the piggy bank). The wave plates during the fight stay.
+  // NO START SOUND: the plate's whoosh (and drum/horn on a big plate) was the only sound at a start or restart; every SFX is muted for
+  //   the first 0.9 s of a level anyway, so a restart is silent too.
+  // NO CRAWLERS: Wyatt took crawlers out of the campaign; any crawler still in a wave plays as a machine gunner (the tide rows follow the waves).
+  var NO_BANNER=1, SFX_MUTE_UNTIL=0;
+  function gvtxAfterStart(){ try{ if(typeof S!=='object' || !S) return; S.__gvtxEnd=null; RT_PEND=0; endCardHide();
+      if(NO_BANNER){ S.ann=null; try{ if(typeof COMM==='object' && COMM) COMM.heldAnn=null; }catch(e){} }
+      SFX_MUTE_UNTIL=performance.now()+900;
+      if(S.cfg && Array.isArray(S.cfg.waves)) noCrawlers(S.cfg.waves);
+    }catch(e){} }
+  function noCrawlers(Wv){ var n=0; try{ (Wv||[]).forEach(function(w){ (w && w.groups||[]).forEach(function(g){ if(g && g.t==='crawler'){ g.t='tanmg'; n++; } }); }); }catch(e){} return n; }
+  function sfxMute(){ try{ if(typeof SFX!=='object' || !SFX) return; Object.keys(SFX).forEach(function(k){ var o=SFX[k]; if(typeof o!=='function' || o.__gvtxMute) return;
+      var w=function(){ if(performance.now()<SFX_MUTE_UNTIL) return; return o.apply(this, arguments); }; w.__gvtxMute=1; SFX[k]=w; }); }catch(e){} }
+  sfxMute(); setInterval(sfxMute, 2000);
   // forget this browser's changes to a level (and replay it as built, if it is the one on screen)
   function edStop(){ ED={ dead:1, cfg:(typeof S==='object' && S)? S.cfg : null }; }
-  function edDiscard(k){ var here=ED && !ED.dead && ED.key===k; if(here) edStop(); edPut(k,null); if(here) gvtxRestart(); }
+  function edDiscard(k){ var here=ED && !ED.dead && ED.key===k; if(here) edStop(); edPut(k,null); if(here) gvtxRestart(true); }
 
   // --- every edit replays the level (Skylar 12/11: "It needs to restart the level" — a wave already out kept its old count and
   // formation). The change is kept first (edSync), then the level restarts from wave 1 with it; quick edits in a row (+ + +, a slider drag)
@@ -2829536,15 +2829620,40 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       t.style.cssText='position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:2147483647;background:rgba(20,22,18,.92);color:#FFD24A;border:1px solid #6b5330;border-radius:8px;padding:6px 12px;font:700 13px system-ui;pointer-events:none;display:none';
       document.body.appendChild(t); } t.textContent=msg; t.style.display=msg? '' : 'none'; }
   function edRestartSoon(){ if(ED_RT) clearTimeout(ED_RT); edToast('Restarting the level with your change…');
-    ED_RT=setTimeout(function(){ ED_RT=null; try{ edSync(); if(typeof S==='object' && S && S.mode==='play') gvtxRestart(); }catch(e){} setTimeout(function(){ edToast(''); }, 600); }, 900); }
+    ED_RT=setTimeout(function(){ ED_RT=null; var r=null; try{ edSync(); if(typeof S==='object' && S && S.mode==='play') r=gvtxRestart(); }catch(e){} if(r!=='pend') setTimeout(function(){ edToast(''); }, 600); }, 900); }
   // --- Wave inspector / editor (edits this level's wave list; kept with the level's other changes) ---
   function waves(){ return (ED && !ED.dead && typeof S==='object' && S && S.cfg===ED.cfg)? ED.draft : null; }
   // formations (Wyatt 12/11: every shape, the boss/special ones too). The first list is laid out by the spawner itself;
   // the special ones belong to a boss or a set piece and mostly march as a plain column anywhere else.
   var FORMS=[['column','Column'],['line','Line'],['push','Push (2 deep)'],['redcoat','Redcoat rows'],['vee','Vee'],['crescent','Crescent'],['pincer','Pincer (both flanks)'],['convoy','Convoy'],['solo','Solo (spread out)']];   // 12/13 Skylar: Creep (just redcoats), Wedge (nobody shows up), Guerrilla (horrible), Spout (doesn't work) removed from the picker; a level built with one still shows it under Boss & special
-  var FORMS_X=['boss','own','room','rack','shell','academy','surplus','bank','force','street','olsAir','olsAce','olsCrew','olzCrew','oluCrew','olqCrew','olyBm','olyBB','olyFi','olySp','olyTc','olyIc','olwRt','lbwl20','lbwcg','lab','grdh','twbh','rvl','nem','mono'];
+  var FORMS_X=['boss','gvtxAir','own','room','rack','shell','academy','surplus','bank','force','street','olsAir','olsAce','olsCrew','olzCrew','oluCrew','olqCrew','olyBm','olyBB','olyFi','olySp','olyTc','olyIc','olwRt','lbwl20','lbwcg','lab','grdh','twbh','rvl','nem','mono'];
   var SIDES=[['right','Right'],['right-top','Right top'],['right-bottom','Right bottom'],['top','Top'],['bottom','Bottom']];
   var WV_OPEN={};   // groups whose entry side / start time row is open ('wave-group')
+  var WV_SAY={};    // waves whose "Sarge says" row is open
+  // SARGE'S TEXT (Skylar 12/13: "we need a way to change the sarge text"): what Sarge's bubble says as a wave starts. The game's own lines
+  // come from sqPushWave: a boss wave = SB_LINE[the wave's name] ("The Big Shot's on the field, Soldier…"), the last wave = THE FINAL WAVE!,
+  // wave 1 = an opening line now and then, other waves = a random wave line now and then. The level's change `say` = { "waveNo": "text" }
+  // ("" = silence). Kept with the level's other changes (Export / Import / Save carry it); the tester speaks it through the game's own bubble.
+  // NOTE: the live game does not read `say` yet (needs a game change).
+  function sayMap(){ try{ if(!ED || ED.dead) return {}; var e=lvlEdit(ED.key); return (e && e.say && typeof e.say==='object')? e.say : {}; }catch(e){ return {}; } }
+  function sayGame(w, n, total){ try{ if(w && (w.boss || w.piece)){ var k=(typeof SB_LINE==='object' && SB_LINE && SB_LINE[w.name]); return k? String(k) : 'the game\'s boss line for "'+(w.name||'')+'"'; }
+      if(n===total && S.tanBase){ var f=(typeof SB_LINE==='object' && SB_LINE && SB_LINE['THE FINAL WAVE!']); return f? String(f) : 'the game\'s final-wave line'; }
+      if(n===1) return 'the game\'s opening line (only on some levels)'; return 'a random wave line now and then'; }catch(e){ return ''; } }
+  function sayWave(wi, text){ if(!lvtOK()) return; var k=String((wi|0)+1), src=(edSrc(ED.key)||{}).say||{}, cur=Object.assign({}, (ED.lvt && ED.lvt.say) || src);
+    if(text==null) delete cur[k]; else cur[k]=String(text).replace(/[<>\\]/g,'').trim().slice(0,200);
+    ED.lvt=ED.lvt||{}; if(Object.keys(cur).length) ED.lvt.say=cur; else if(Object.keys(src).length) ED.lvt.say=null; else delete ED.lvt.say;
+    LVT_C=null; edSync(); renderWavePanel(); }
+  function sayHook(){ try{ if(typeof sqPushWave!=='function' || sqPushWave.__gvtxSay) return; var o=sqPushWave;
+    var w=function(n, remote){ var custom=null; try{ if(ED && !ED.dead && S.cfg===ED.cfg && !S.bf){ var M=sayMap(); if(String(n|0) in M) custom=String(M[String(n|0)]); } }catch(err){}
+      if(custom==null) return o.apply(this, arguments);
+      var cs=commSayAs, sb=(typeof sbSay==='function')? sbSay : null, w0=S.wave|0, r;
+      commSayAs=function(){ return false; }; if(sb) sbSay=function(){ return false; };   // the game's own line for this wave stays quiet
+      try{ r=o.apply(this, arguments); } finally{ commSayAs=cs; if(sb) sbSay=sb; }
+      try{ if(S.annWait && S.annWait.say) S.annWait.say=null; }catch(e){}
+      if(custom && (S.wave|0)!==w0){ try{ commClear(); }catch(e){} try{ commSayAs(ascSpk(), custom, { rank:3, always:1, hold:(typeof SB_HOLD==='number')? SB_HOLD : 5 }); }catch(e){} }
+      return r; };
+    w.__gvtxSay=1; sqPushWave=w; }catch(e){} }
+  sayHook(); setInterval(sayHook, 1000);
   var selS='background:#11140d;color:#edeadf;border:1px solid #444;border-radius:4px;font:11px system-ui;padding:1px 2px';
   function optList(list, cur){ return list.map(function(o){ var v=Array.isArray(o)? o[0] : o, l=Array.isArray(o)? o[1] : o; return '<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(l)+'</option>'; }).join(''); }
   function formSel(g, wi, gi){ var f=g.f||'column', known=FORMS.some(function(o){ return o[0]===f; }) || FORMS_X.indexOf(f)>=0;
@@ -2829562,10 +2829671,19 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     var html='<div style="opacity:.7;font-size:11px;padding:2px 0 4px">Changes are kept for this level in this browser.'
       +(edAll()[ED.key]? ' <button data-act="undo" title="forget every change you made to this level and replay it as built" style="'+btnS('#5a2e2e')+'">Undo my changes</button>' : '')+'</div>';
     if(ED.liveOff) html+='<div style="background:#4a3a1e;border-radius:5px;padding:4px 6px;margin:2px 0 4px;font-size:11px">You changed waves that already started: the fight on screen keeps its old waves. <button data-act="replay" style="'+btnS('#3a6ea5')+'">Replay level</button></div>';
-    for(var wi=0; wi<W.length; wi++){ var gs=(W[wi].groups||[]), started=live && wi<(S.wave|0), mwHd=null;
+    var SAY=sayMap(), SAYSRC=(edSrc(ED.key)||{}).say||{};
+    for(var wi=0; wi<W.length; wi++){ var gs=(W[wi].groups||[]), started=live && wi<(S.wave|0), mwHd=null, sk=String(wi+1), hasSay=(sk in SAY), sayOp=!!WV_SAY[wi];
       html+='<div style="border-top:1px solid #3a4030;padding:5px 0"><div style="display:flex;align-items:center;gap:3px"><b style="flex:1">Wave '+(wi+1)+(started? ' <span style="opacity:.5;font-weight:400">· started</span>' : '')+'</b>'
+        +'<button data-act="say" data-w="'+wi+'" title="what Sarge says as this wave starts" style="'+btnS(hasSay? '#a5622e' : (sayOp? '#5a4a2e' : null))+'">💬</button>'
         +'<button data-act="wcopy" data-w="'+wi+'" title="add a copy of this wave right after it" style="'+btnS()+'">Copy</button>'
         +(W.length>1? '<button data-act="wdel" data-w="'+wi+'" title="delete this whole wave (click twice)" style="'+btnS('#5a2e2e')+'">Delete</button>' : '')+'</div>';
+      if(sayOp){ var own=sayGame(W[wi], wi+1, W.length), cur=hasSay? SAY[sk] : null;
+        html+='<div style="margin:3px 0;background:#2b3020;border-radius:5px;padding:3px 4px;font-size:11px"><div style="display:flex;align-items:center;gap:3px"><span style="opacity:.8">Sarge says:</span>'
+          +(hasSay? '<span style="color:#FFD24A;font-size:10px">'+(cur===''? 'silenced' : 'your line')+'</span>' : (sk in SAYSRC)? '<span style="color:#9fd0ff;font-size:10px">saved in game</span>' : '<span style="opacity:.5;font-size:10px">game\'s own</span>')
+          +'<span style="flex:1"></span><button data-act="saymute" data-w="'+wi+'" title="Sarge says nothing at this wave" style="'+btnS(cur===''? '#5a4a2e' : null)+'">Silence</button>'
+          +((hasSay || (sk in SAYSRC))? '<button data-act="saygame" data-w="'+wi+'" title="back to the game\'s own line" style="'+btnS('#5a2e2e')+'">Game\'s</button>' : '')+'</div>'
+          +'<input data-say="'+wi+'" type="text" maxlength="200" value="'+esc(cur||'')+'" placeholder="'+esc(own)+'" style="width:100%;box-sizing:border-box;margin-top:3px;'+inS+'">'
+          +'<div style="opacity:.55;font-size:10px;margin-top:2px">typed in Sarge\'s bubble when wave '+(wi+1)+' starts (Enter / click away to keep). Blank = the game\'s own line.</div></div>'; }
       for(var gi=0; gi<gs.length; gi++){ var g=gs[gi], op=!!WV_OPEN[wi+'-'+gi], mwPrev=mwHd, mwFd=(typeof FDEF==='object' && FDEF[g.t])||{}, mwJ=!!(g.mwa && mwHd && MWA_HEADS.indexOf(mwHd.f||'column')>=0 && MWA_KIDS.indexOf(g.f||'column')>=0 && !mwFd.fly && !mwFd.boss), mwBad=!!(g.mwa && gi>0 && !mwJ); if(!mwJ) mwHd=g;
         html+='<div style="margin:3px 0;background:#2b3020;border-radius:5px;padding:2px 3px'+(mwJ? ';margin-left:12px;border-left:3px solid #3a6ea5' : mwBad? ';margin-left:12px;border-left:3px solid #a0522d' : '')+'"><div style="display:flex;align-items:center;gap:2px">'
           +'<span style="flex:1;min-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(g.t)+'">'+esc(fname(g.t))+'</span>'
@@ -2829579,8 +2829697,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
             +' at <input data-fld="at" data-w="'+wi+'" data-g="'+gi+'" type="number" min="0" step="0.5" value="'+(g.at!=null? g.at : 0)+'" title="seconds into the wave" style="width:44px;'+inS+'"> s</div>' : '')
           +'</div>';
       }
-      html+='<select data-add="1" data-w="'+wi+'" title="add a unit type to this wave" style="'+selS+';background:#3a5a2e;margin-top:2px"><option value="">+ unit</option>'
-        +ADDABLE.map(function(t){ return '<option value="'+t+'">'+esc(fname(t))+'</option>'; }).join('')+'</select></div>';
+      html+='<select data-add="1" data-w="'+wi+'" title="add a unit, machine, plane or one of the campaign\'s bosses to this wave" style="'+selS+';background:#3a5a2e;margin-top:2px"><option value="">+ unit</option>'+addOptions()+'</select></div>';
     }
     html+='<div style="padding-top:6px;border-top:1px solid #3a4030"><button data-act="wnew" title="a new last wave: 6 riflemen in a line, change it as you like" style="'+btnS('#3a5a2e')+';padding:4px 8px">+ New wave</button></div>';
     el.innerHTML=html;
@@ -2829591,8 +2829708,11 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   // edits go to this level's wave list AND to the fight on screen (same wave/group, if it is still the same unit)
   function waveClick(ev){ var b=ev.target.closest&&ev.target.closest('button[data-act]'); if(!b) return;
     var act=b.getAttribute('data-act'); if(act==='undo'){ if(ED && !ED.dead) edDiscard(ED.key); return; }
-    if(act==='replay'){ edSync(); gvtxRestart(); return; }
+    if(act==='replay'){ edSync(); gvtxRestart(true); return; }
     var W=waves(); if(!W) return; var wi=+b.getAttribute('data-w'), gi=+b.getAttribute('data-g'), LW=S.cfg.waves||[], live=!ED.liveOff && LW!==W;
+    if(act==='say'){ if(WV_SAY[wi]) delete WV_SAY[wi]; else WV_SAY[wi]=1; renderWavePanel(); return; }
+    if(act==='saymute'){ sayWave(wi, ''); return; }
+    if(act==='saygame'){ sayWave(wi, null); return; }
     if(act==='wnew' || act==='wcopy' || act==='wdel'){
       if(act==='wdel'){ if(W.length<=1) return; if(b.textContent!=='Sure?'){ b.textContent='Sure?'; return; } }
       var same=LW.length===W.length, nw=null, at=(act==='wnew')? W.length : (act==='wcopy')? wi+1 : wi;
@@ -2829613,9 +2829733,12 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   // formation / entry side / start time pickers, and "+ unit"
   function waveChange(ev){ var el=ev.target; if(!el || !el.getAttribute) return; var W=waves(); if(!W) return;
     var wi=+el.getAttribute('data-w'), gi=+el.getAttribute('data-g'), fld=el.getAttribute('data-fld'), LW=S.cfg.waves||[], live=!ED.liveOff && LW!==W, wave=W[wi]; if(!wave || !wave.groups) return;
-    if(el.getAttribute('data-add')){ var t=el.value; if(t && ADDABLE.indexOf(t)>=0){ var ng={f:'solo',t:t,n:3,e:'right',at:1,raw:1};
-        wave.groups.push(ng); if(live && LW[wi] && LW[wi].groups) LW[wi].groups.push(Object.assign({},ng)); edRestartSoon(); }
+    if(el.getAttribute('data-add')){ var t=el.value, bo=(t.indexOf('boss:')===0)? bossOf(t.slice(5)) : null;
+      // a boss comes as the game fields one (f:'boss', its own name plate and bar: spawnGroup's boss lane); planes as the tester's air group (gvtxAir, flown here); the rest spread out
+      var ng=bo? {f:'boss',t:bo.t,n:1,e:'right',at:1,bossBar:true,bnm:(bo.bnm||bo.name).toUpperCase()} : (t && AIR[t])? {f:'gvtxAir',t:t,n:2,e:'right',at:1,raw:1} : (t && ADDABLE.indexOf(t)>=0)? {f:'solo',t:t,n:3,e:'right',at:1,raw:1} : null;
+      if(ng){ wave.groups.push(ng); if(live && LW[wi] && LW[wi].groups) LW[wi].groups.push(Object.assign({},ng)); edRestartSoon(); }
       renderWavePanel(); edSync(); return; }
+    var sw=el.getAttribute('data-say'); if(sw!=null){ sayWave(+sw, el.value); return; }
     if(fld!=='f' && fld!=='e' && fld!=='at') return; var g=wave.groups[gi]; if(!g) return; var lg=live? liveG(wi, gi, g) : null, v=el.value;
     if(fld==='at'){ v=parseFloat(v); if(!isFinite(v) || v<0) v=0; v=Math.round(v*10)/10; }
     g[fld]=v; if(lg) lg[fld]=v; renderWavePanel(); edSync(); edRestartSoon(); }
@@ -2829625,6 +2829748,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   function edSummary(e){ var s=[]; if(!e) return '';
     if(e.waves){ var n=0; e.waves.forEach(function(w){ (w.groups||[]).forEach(function(g){ n+=g.n|0; }); }); s.push(e.waves.length+' waves, '+n+' enemies'); }
     if(e.obst) s.push(e.obst.length+' obstacle'+(e.obst.length===1?'':'s'));
+    if(e.obstDel) s.push(e.obstDel.length+' of the level\'s obstacle'+(e.obstDel.length===1?'':'s')+' erased');
+    if('say' in e){ var sk=Object.keys(e.say||{}); s.push(sk.length? 'Sarge\'s line on wave'+(sk.length>1?'s ':' ')+sk.join(', ') : 'Sarge\'s lines: game\'s own'); }
     if('lvl' in e || e.lvlK || e.lvlC){ var kk=Object.keys(e.lvlK||{}).length, cc=Object.keys(e.lvlC||{}).length;
       s.push((e.lvl!=null? 'enemy level '+e.lvl : (kk||cc)? 'enemy level' : 'enemy level OFF')+(kk? ' (+'+kk+' kind'+(kk>1?'s':'')+' own)' : '')+(cc? ' · '+cc+' typed in' : '')); }
     if('box' in e) s.push(e.box!=null? 'toy box '+e.box+' HP' : 'toy box: game\'s own');
@@ -2829685,6 +2829810,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     if(!e || typeof e!=='object') return ['empty'];
     if(e.waves!=null){ if(!Array.isArray(e.waves)) bad.push('waves is not a list'); else e.waves.forEach(function(w,i){ (w&&w.groups||[]).forEach(function(g){ if(!g || typeof FDEF!=='object' || !FDEF[g.t]) bad.push('wave '+(i+1)+': unknown enemy "'+(g&&g.t)+'"'); }); if(!w || !Array.isArray(w.groups)) bad.push('wave '+(i+1)+' has no groups'); }); }
     if(e.obst!=null && !Array.isArray(e.obst)) bad.push('obstacles is not a list');
+    if(e.obstDel!=null && (!Array.isArray(e.obstDel) || e.obstDel.some(function(o){ return !o || ['rock','pond','pit'].indexOf(o.k)<0 || !isFinite(o.x) || !isFinite(o.y); }))) bad.push('erased obstacles is not a list of rock/pond/pit');
+    if(e.say!=null && (typeof e.say!=='object' || Object.keys(e.say).some(function(q){ return !/^(?:[1-9]|[1-7]\d|80)$/.test(q) || typeof e.say[q]!=='string'; }))) bad.push('Sarge lines must be wave number: text');
     if(e.lvl!=null && !(e.lvl>=0 && e.lvl<=elvMax())) bad.push('enemy level out of 0-'+elvMax());
     for(var t in (e.lvlK||{})){ if(!ELV_SRC[t]) bad.push('no level for "'+t+'"'); else if(!(e.lvlK[t]>=0 && e.lvlK[t]<=elvMax())) bad.push(t+' level out of 0-'+elvMax()); }
     for(var c in (e.lvlC||{})){ var cv=e.lvlC[c]||{}; if(!elvIsCustom(c)) bad.push('"'+c+'" cannot be typed in'); else if((cv.hp!=null && !(cv.hp>0)) || (cv.dmg!=null && !(cv.dmg>=0))) bad.push(c+' HP/hit not a number'); }
@@ -2829755,7 +2829882,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       .then(function(r){ return r.json().catch(function(){ return { ok:false, error:'HTTP '+r.status }; }); })
       .then(function(j){ if(!j || !j.ok){ done((j && j.error) || 'save failed'); return; }
         var here=false; for(var k in j.saved){ if(j.saved[k]) LVL_EDIT[k]=j.saved[k]; else delete LVL_EDIT[k]; if(clearDrafts) edPut(k,null); if(ED && !ED.dead && ED.key===k) here=true; }
-        if(here){ edStop(); gvtxRestart(); }
+        if(here){ edStop(); gvtxRestart(true); }
         done(null, Object.keys(j.saved).length); })
       .catch(function(e){ done(String(e && e.message || e)); });
   }
@@ -2829784,14 +2829911,14 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     tanradio:{u:'radioman'}, tanmedic:{u:'medic'}, tancommando:{u:'commando'}, tanspy:{u:'spy'}, clicksweeper:{u:'minesweeper'},
     crawler:{u:'mgunner'}, officer:{u:'radioman'}, tanpistol2:{u:'grenadier'},
     tansniper:{w:'sniper'}, tanshotgun:{w:'shotgun'},
-    jeep:{v:'bfjeep'}, tank:{v:'bftank'}, tankv2:{v:'tank2'}, bigtank:{v:'tank3'}, bigtank2:{v:'tank3'}, skyfighter:{p:'v2'} };
+    jeep:{v:'bfjeep'}, jeepv2:{v:'jeep2'}, tank:{v:'bftank'}, tankv2:{v:'tank2'}, bigtank:{v:'tank3'}, bigtank2:{v:'tank3'}, skyfighter:{p:'v2'}, skyace:{p:'v2'} };   // 12/13: V2 jeep = the player's V2 jeep garage; the Dogfighter V2 (skyace) = the V2 dogfighter like the Dogfighter
   var ELV_NAME={ tanrifle:'Rifleman', tanmg:'M. Gunner', tanflame:'Flame', tanmortar:'Mortar', tangrenadier:'Grenadier', tanbazooka:'Bazooka',
     tanradio:'Radio', tanmedic:'Medic', tancommando:'Commando', tanspy:'Spy', clicksweeper:'Sweeper', crawler:'Crawler', officer:'Officer', tanpistol2:'Turncoat',
-    tansniper:'Sniper', tanshotgun:'Shotgun', jeep:'Jeep', tank:'V1 Tank', tankv2:'V2 Tank', bigtank:'V3 Tank', bigtank2:'V3 Tank', skyfighter:'Jet' };
-  var ELV_FROM={ tansniper:'Sarge\'s sniper rifle', tanshotgun:'Sarge\'s shotgun', jeep:'the jeep\'s garage', tank:'the V1 tank\'s garage', tankv2:'the V2 tank\'s garage',
-    bigtank:'the V3 tank\'s garage', bigtank2:'the V3 tank\'s garage', skyfighter:'the V2 dogfighter' };
+    tansniper:'Sniper', tanshotgun:'Shotgun', jeep:'Jeep', jeepv2:'V2 Jeep', tank:'V1 Tank', tankv2:'V2 Tank', bigtank:'V3 Tank', bigtank2:'V3 Tank', skyfighter:'Dogfighter', skyace:'Dogfighter V2' };
+  var ELV_FROM={ tansniper:'Sarge\'s sniper rifle', tanshotgun:'Sarge\'s shotgun', jeep:'the jeep\'s garage', jeepv2:'the V2 jeep\'s garage', tank:'the V1 tank\'s garage', tankv2:'the V2 tank\'s garage',
+    bigtank:'the V3 tank\'s garage', bigtank2:'the V3 tank\'s garage', skyfighter:'the V2 dogfighter', skyace:'the V2 dogfighter' };
   // kinds whose campaign hits are KNOCKDOWNS (measured 12/11 in level-60 fights: no pip hit ever came from them): the level sets their HP alone
-  var ELV_KNOCK={ jeep:1, officer:1 };   // 12/13 Skylar: knockdowns do not remain knockdowns — only kinds with NO damage number (a jeep runs over, an officer's twin is the radioman) keep the game's knock
+  var ELV_KNOCK={ jeep:1, jeepv2:1, officer:1 };   // 12/13 Skylar: knockdowns do not remain knockdowns — only kinds with NO damage number (a jeep runs over, an officer's twin is the radioman) keep the game's knock
   var ELV={ sc:{}, n:{ stamped:0, hits:0, blows:0 }, last:null, sig:'', splash:null };
   // ENEMY LEVELS TO 140 (Skylar 12/13): the game's ELV_MAX; past the player's rank 100 each curve keeps its 90->100 slope (the game's elvRankX; same math here if the game lacks it)
   function elvMax(){ return (typeof ELV_MAX==='number')? ELV_MAX : 140; }
@@ -2829951,7 +2830078,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       +'<div data-notr id="gvtxElvNo" style="opacity:.7;margin-top:5px;font-size:11px"></div>'
       +'<div data-notr style="opacity:.55;margin-top:6px;font-size:10.5px">Each enemy takes its source\'s Battlegrounds stats at this level (a man\'s; Sarge\'s iron; a machine\'s garage, the level buying its plates). A kind\'s own box overrides the level (blank = the level). On a level that levels only some kinds, the slider moves those kinds and the rest keep their own numbers. Tanks take the HP and shell damage of a player tank with that many plates (level × 8 ÷ 100). Knockdowns do not stay knockdowns (12/13): bazooka, grenadier and tank shells land their level damage; only jeeps and officers, which have no damage number, keep the game\'s knock. The mortar shell follows Skylar\'s line: 1.65 at level 0, 13 at 50, 26 at 100. The giant and the bosses: type their HP and a hit; their blows then take that much HP. Kept with this level\'s other changes; Export, Import and Save level carry it.</div><div data-notr style="opacity:.55;margin-top:4px;font-size:10.5px">PRESET (12/13): with NEW PVE on, every campaign level starts on a straight line — level 1 → enemy level 0, level 300 → 140 (180 → 84). Levels past 100 keep climbing at each curve\'s 90→100 pace (a rifleman: 48 HP at 100, ~64 at 140; tanks keep adding plates). A number you set, or one saved in the game, replaces the preset; PRESET puts it back.</div></div>'; }
   function elvMount(box){ var fb=box.querySelector('#gvtxElvBody'); var open=false; var tg=box.querySelector('#gvtxElvToggle');
-    tg.onclick=function(){ open=!open; fb.style.display=open?'block':'none'; elvRender(1); }; tg.__open=function(){ return open; };
+    function show(v){ open=!!v; fb.style.display=open?'block':'none'; elvRender(1); }
+    tg.onclick=function(){ show(!open); }; tg.__open=function(){ return open; }; box.__elvShow=show;
     var all=fb.querySelector('#gvtxElvAll');
     all.oninput=function(){ elvSet(+this.value); };
     var now=function(){ var v=elvMain(elvRow(elvN())); if(v==null) v=elvEquivMain(); return (v!=null)? v : elvUnits(); };
@@ -2830003,7 +2830131,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   // --- LEVEL panel (Wyatt 12/11): the tan toy box's HP, the 2nd/3rd star challenges, the level's own tide (on/off, who, how many, how often).
   // Kept with the level's other changes as box / stars / tide; the game reads them from LVL_EDIT (lvtBox, its lcsRoll + tide wraps).
   // In ED.lvt (and a stored change) a field that is set = your change; null = back to the game's own (clears a saved one); missing = as saved / built.
-  var LVT_FIELDS=['box','stars','tide','bg','night'], LVT_C=null, LVT_HIDE=null;
+  var LVT_FIELDS=['box','stars','tide','bg','night','say'], LVT_C=null, LVT_HIDE=null;   // 12/13: say = Sarge's line per wave (edited from the Waves panel)
   function lvtCache(){ if(!LVT_C) LVT_C=edAll(); return LVT_C; }
   function lvtMine(k){ if(ED && !ED.dead && ED.key===k && ED.lvt) return ED.lvt; var d=lvtCache()[k]; if(!d) return null; var o=null;
     LVT_FIELDS.forEach(function(f){ if(f in d) (o=o||{})[f]=d[f]; }); return o; }
@@ -2830130,13 +2830258,17 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
         +'<button id="gvtxExportBtn" title="every level you changed, in one file" style="'+btnS('#3a6ea5')+';padding:4px 8px">Export</button>'
         +(ED_LOCAL? '<button id="gvtxImportBtn" title="read exported files into the game" style="'+btnS('#3a5a6e')+';padding:4px 8px">Import</button>' : '')
         +'<button id="gvtxElvToggle" data-notr style="'+btnS('#5a4a2e')+';padding:4px 8px">Enemy LVL ▾</button>'
-        +'<button id="gvtxLvtToggle" data-notr title="toy box HP, map background, night, star challenges, tide" style="'+btnS('#4a3a5a')+';padding:4px 8px">Level ▾</button></div>'
+        +'<button id="gvtxLvtToggle" data-notr title="toy box HP, map background, night, star challenges, tide" style="'+btnS('#4a3a5a')+';padding:4px 8px">Level ▾</button>'
+        +'<button id="gvtxCollapse" data-notr title="fold the Waves, Enemy LVL and Level panels away (each opens again from its button)" style="'+btnS('#3a3f33')+';padding:4px 7px;margin-left:auto">▴</button></div>'
         +'<div id="gvtxElvBody" data-notr style="padding:0 8px 8px;display:none">'+elvBodyHTML()+'</div>'
         +'<div id="gvtxLvtBody" data-notr style="padding:0 8px 8px;display:none"></div>'
         +'<div id="gvtxWaveBody" style="padding:0 8px 8px;display:none"></div>';
       document.body.appendChild(box);
-      var body=box.querySelector('#gvtxWaveBody'); var open=false;
-      box.querySelector('#gvtxWaveToggle').onclick=function(){ open=!open; body.style.display=open?'block':'none'; this.textContent=open?'Waves ▴':'Waves ▾'; if(open){ renderWavePanel(); fitLeftBox(); var hd=box.firstChild; box.scrollTop=Math.max(0, body.offsetTop-(hd? hd.offsetHeight : 0)); } };
+      var body=box.querySelector('#gvtxWaveBody'); var open=false, wtg=box.querySelector('#gvtxWaveToggle');
+      function waveShow(v){ open=!!v; body.style.display=open?'block':'none'; wtg.textContent=open?'Waves ▴':'Waves ▾'; if(open){ renderWavePanel(); fitLeftBox(); var hd=box.firstChild; box.scrollTop=Math.max(0, body.offsetTop-(hd? hd.offsetHeight : 0)); } }
+      wtg.onclick=function(){ waveShow(!open); };
+      // 12/13 Skylar: one button folds every panel away
+      box.querySelector('#gvtxCollapse').onclick=function(){ waveShow(false); if(box.__elvShow) box.__elvShow(false); var lb=box.querySelector('#gvtxLvtBody'); if(lb) lb.style.display='none'; lvtRender(); fitLeftBox(); };
       box.querySelector('#gvtxExportBtn').onclick=showExport; if(ED_LOCAL) box.querySelector('#gvtxImportBtn').onclick=showImport; edCountShow();
       body.addEventListener('click', waveClick); body.addEventListener('change', waveChange);
       elvMount(box); lvtMount(box);
@@ -2830190,6 +2830322,47 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     }catch(e){} }
   window.addEventListener('load', function(){ setTimeout(noPets, 1600); setTimeout(noPets, 4500); });
   setInterval(noPets, 3000);
+  // --- ENEMY SPIES (Skylar 12/13: "adding enemy spies crashes the tool"): the game builds FDEF.tanspy only inside level 300's code
+  // (ovfDef18), so a spy in any other wave reached spawnFoe with no definition and the game loop died. Build it on load.
+  function spyDef(){ try{ if(typeof FDEF==='object' && FDEF && !FDEF.tanspy && typeof ovfDef18==='function') ovfDef18(); }catch(e){} }
+  spyDef(); setInterval(spyDef, 2000);
+  // --- THE "GREEN SWEEPER" (Skylar 12/13: "the enemy sometimes spawns a green sweeper"): traced to the game's DISGUISED SPY. On levels
+  // 251-255 the game turns every Turncoat in a wave into a tan spy in disguise (olyAmend A.sp -> olySpy) and draws him in YOUR green dye
+  // (olySpyDraw) until he is found out (hit, looked at up close, walks behind your line, reaches your box). The tan sweeper itself is tan
+  // (its sprite is the tan-molded minesweeperw). GVTX.spyDisguise(0) draws those spies as plain tan spies instead; default = as the game plays.
+  var SPY_DISG=1;
+  function spyDisgHook(){ try{ if(typeof olySpyDraw!=='function' || olySpyDraw.__gvtx) return; var o=olySpyDraw;
+    var w=function(f){ if(!SPY_DISG) return false; return o.apply(this, arguments); }; w.__gvtx=1; olySpyDraw=w; }catch(e){} }
+  spyDisgHook(); setInterval(spyDisgHook, 2000);
+  // --- ENEMY PLANES ON ANY LEVEL (Skylar 12/13: "the jet doesn't seem to do anything"): the plain spawner put a plane on the ground with speed 0;
+  // the game's planes fly only inside the systems that own them (levels 201-220, the dogfighter raids, the sky raid). The tester's 'gvtxAir'
+  // group spawns Dogfighters (skyfighter) / Dogfighter V2s (skyace) off the right edge and flies them with the game's own dogfighter flight
+  // (erpFly: the oval, strafing runs on your men). NOTE: the live game would need the same to field planes outside those levels.
+  var AIR_L={ strafes:0, wrecks:[], downed:0, log:[] };
+  function airHook(){ try{ if(typeof spawnGroup!=='function' || spawnGroup.__gvtxAir) return; var o=spawnGroup;
+    var w=function(g){ try{ if(g && g.f==='gvtxAir' && AIR[g.t] && typeof erpOval==='function' && typeof FDEF==='object' && FDEF[g.t]){ var V=erpOval(), n=Math.max(1,g.n|0);
+          for(var k=0;k<n;k++){ var y=Math.round(V.y0+(V.y1-V.y0)*((k+0.5)/n)), f=spawnFoe(g.t, W+40+k*70, foeBandY(y), null, false); if(!f) continue; f.y=y; f.__gvtxAir=1; if(g.hpX) f.hp=f.hpMax=Math.max(1,Math.round(f.hpMax*g.hpX)); }
+          try{ bfSfx(SFX.prop, W-40, (V.y0+V.y1)/2); }catch(e){} return; } }catch(e){ console.log('[gvtx] air: '+e); }
+      return o.apply(this, arguments); };
+    w.__gvtxAir=1; spawnGroup=w; }catch(e){} }
+  airHook(); setInterval(airHook, 1000);
+  function airFly(dt){ if(typeof erpFly!=='function') return; for(var i=0;i<S.foes.length;i++){ var f=S.foes[i]; if(f && f.__gvtxAir && !f.dead && f.def && f.def.fly) erpFly(f, dt, AIR_L); } }
+  // --- TIDE DROPS FIGHT (Skylar 12/13: "the flood logic guys who drop in are just moving past the player's units and not attacking"): a drop
+  // lands behind their toy box, i.e. to the LEFT of an army attacking it, and the game's march only goes left, so after a shot the drop walks
+  // out of range and never looks back. Here a dropped man HOLDS (the game's own hold-post gate, olsMarchX) while one of your units is in his
+  // range, and turns back toward a unit behind him within 1.6× his range. GVTX.tideFight(0) = the game's own behaviour.
+  var TIDE_FIGHT=1;
+  function tideFight(dt){ if(!TIDE_FIGHT || typeof frng!=='function') return; var top=(typeof FOE_TOP==='number')? FOE_TOP : 60, bot=(typeof FOE_BOT==='number')? FOE_BOT : WORLD_H-60;
+    for(var i=0;i<S.foes.length;i++){ var f=S.foes[i]; if(!f || !f.tdl || f.dead || f.dropT>0 || f.burrow || f.retreat || f.boss || !f.def || !(f.def.fireCd>0)) continue;
+      var R=frng(f), best=null, bd=1e9; for(var j=0;j<S.units.length;j++){ var u=S.units[j]; if(!u || u.dead || u.jetT>0 || u.dropT>0 || (S.drag && S.drag.unit===u)) continue; var d=Math.hypot(u.x-f.x,u.y-f.y); if(d<bd){ bd=d; best=u; } }
+      if(best && bd<=R*0.92){ f.olsP={ x:f.x, y:f.y }; f.__gvtxHold=1; }
+      else if(best && best.x>f.x && bd<=R*1.6){ var sp=(f.def.spd||40)*(f.spdMul||1)*dt, dx=best.x-f.x, dy=best.y-f.y, d2=Math.hypot(dx,dy)||1;
+        f.x=Math.min(W-12, f.x+dx/d2*sp); f.y=Math.max(top, Math.min(bot, f.y+dy/d2*sp)); f.olsP={ x:f.x, y:f.y }; f.__gvtxHold=1; f.faceX=1; f.faceAt=S.t; f.faceTo=S.t+0.4; }
+      else if(f.__gvtxHold){ delete f.olsP; f.__gvtxHold=0; } } }
+  function tickHook(){ try{ if(typeof sqTick!=='function' || sqTick.__gvtxTick) return; var o=sqTick;
+    var w=function(dt){ var r=o.apply(this, arguments); try{ if(dt>0 && typeof S==='object' && S && S.sq && S.mode==='play' && !S.bf && S.foes && S.units){ airFly(dt); tideFight(dt); } }catch(e){} return r; };
+    w.__gvtxTick=1; sqTick=w; }catch(e){} }
+  tickHook(); setInterval(tickHook, 1000);
   // ?lvl=206 in the URL auto-jumps after load.
   function urlJump(){ try{ var m=/[?&]lvl=(\d+)/.exec(location.search), pk=/[?&]park=(\w+)/.exec(location.search); if(m || pk){ var n=m? +m[1] : 1;
     var t=setInterval(function(){ if(typeof startCampaign==='function' && typeof startPark==='function' && typeof S==='object' && S){ clearInterval(t);
@@ -2830239,7 +2830412,10 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   function gvtxParkLevelName(id,n){ try{ var L=parkNames(id)||[]; var t9=L[(n|0)-1]; return t9? String(t9) : ''; }catch(e){ return ''; } }
   // the fight on screen right now: {park,n} or {n} (campaign) or null
   function gvtxCur(){ if(!(typeof S==='object' && S && S.mode==='play')) return null; if(S.park && S.park.id) return { park:S.park.id, n:S.park.n|0 }; if((S.levelN|0)>0) return { n:S.levelN|0 }; return null; }
-  function gvtxRestart(){ var c=gvtxCur(); if(!c) return false; if(c.park) GVTX.park(c.park, c.n); else GVTX.level(c.n); return true; }
+  // force = an explicit ask (Replay, Undo, Save, the end card): it restarts even while paused. Otherwise, paused = the restart waits for resume.
+  function gvtxRestart(force){ var c=gvtxCur(); if(!c) return false;
+    if(!force && isPaused() && !levelOver()){ RT_PEND=1; edToast('Paused · the level restarts with your changes when you resume'); return 'pend'; }
+    RT_PEND=0; if(c.park) GVTX.park(c.park, c.n); else GVTX.level(c.n); return true; }
   // Dev helper. Open the browser console and use these.
   window.GVTX = {
     park: function(id, n){ try{ var L=gvtxParkLevels(id); if(!L) return 'unknown park '+id+' (try: '+GVTX_PARKS.map(function(P){ return P.id; }).join(', ')+')';
@@ -2830269,6 +2830445,12 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     }catch(e){ return 'err '+e; } },
     edits: function(){ edSync(); return edAll(); },
     saved: function(){ try{ return LVL_EDIT; }catch(e){ return {}; } },
+    // 12/13 tester switches: the tide drops' stand-and-fight, the win/lose pause, the start banner
+    tideFight: function(on){ if(arguments.length) TIDE_FIGHT=on? 1 : 0; return TIDE_FIGHT; },
+    endPause: function(on){ if(arguments.length) END_ON=on? 1 : 0; return END_ON; },
+    banner: function(on){ if(arguments.length) NO_BANNER=on? 0 : 1; return !NO_BANNER; },
+    spyDisguise: function(on){ if(arguments.length) SPY_DISG=on? 1 : 0; return SPY_DISG; },
+    bosses: function(){ return bossList().map(function(b){ return b.t+' = '+b.name+' (levels '+b.lv.join(', ')+')'; }); },
     help: function(){ return 'GVTX.edits() your changed levels | GVTX.saved() levels saved in the game | GVTX.all(80) | GVTX.level(250) | GVTX.park("dino",12) | GVTX.parks() | GVTX.rank("bazooka",60) | GVTX.spd("sn",40) enemy move speed | GVTX.elv(40) enemy level (GVTX.elv(45,"tanmg") one kind, GVTX.elv(null) off) | GVTX.custom("giant",900,12) a boss HP and hit | GVTX.stats(40) what each enemy gets | GVTX.roster({rifleman:40}) | GVTX.player(100) | GVTX.maxAll()'; }
   };
   console.log('[gvtx] dev helper ready — GVTX.help()');
