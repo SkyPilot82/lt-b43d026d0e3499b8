@@ -2829010,6 +2829010,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       if(typeof pickU==='function' && !pickU.__gvtxBuf){ var p0=pickU; pickU=function(u){ var r=p0.apply(this, arguments); if(!r || !u || u.coopMods || u.coopBy) return r; return bufOK('favor', perkRank(u)); }; pickU.__gvtxBuf=1; }
       if(typeof soulIs==='function' && !soulIs.__gvtxBuf){ var s0=soulIs; soulIs=function(kind, id){ var r=s0.apply(this, arguments); if(!r) return r; var rk=(kind==='u' && typeof META==='object' && META && META.up)? (META.up[id]|0) : rkNow(); return bufOK('soul', rk); }; soulIs.__gvtxBuf=1; }
       if(typeof l100Of==='function' && !l100Of.__gvtxBuf){ var l0=l100Of; l100Of=function(u, card){ var r=l0.apply(this, arguments); if(!r || card || !u || u.coopMods || u.coopBy || u.coopMR!=null) return r; return bufOK('l100', perkRank(u))? r : ''; }; l100Of.__gvtxBuf=1; }
+      // 12/13 (Wyatt: "our rifleman has 6 HP, theirs 5"): the level-100 HP pick also reaches HP through l100HpK(kind) (usBfHP -> the HUD number and DSM's hit sizing), not only l100Of(u) — strip it the same way
+      if(typeof l100HpK==='function' && !l100HpK.__gvtxBuf){ var h0=l100HpK; l100HpK=function(k){ var r=h0.apply(this, arguments); if(!r) return r; var rk=(typeof META==='object' && META && META.up)? (META.up[k]|0) : 0; return bufOK('l100', rk)? r : 0; }; l100HpK.__gvtxBuf=1; }
     }catch(e){} }
     bufHook(); setInterval(bufHook, 1000);
     function bufShow(){ var el=b.querySelector('#gvtxBuffs'); if(!el) return; var m=bufMode(), st='';
