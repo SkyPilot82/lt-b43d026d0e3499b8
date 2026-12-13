@@ -2828924,6 +2828924,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       +'<button id="gvtxRkDn" title="all your units 5 levels lower" style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">−</button>'
       +'<span id="gvtxRk" data-dsw-keep data-notr style="min-width:24px;text-align:center;font-weight:800;color:#FFD24A">80</span>'
       +'<button id="gvtxRkUp" title="all your units 5 levels higher" style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer">+</button>'
+      +'<button id="gvtxRkAuto" data-notr title="UNITS PRESET (Skylar 12/13): AUTO = your army\'s level follows the campaign level you open — a straight line, level 1 → 1, level 300 → 100 (the rank cap), so each level is tested at about the rank a player has there. − / + switch to MANUAL (the number then sticks across levels). Tap AUTO to put the preset back. Parks: no preset." style="padding:3px 8px;border:0;border-radius:5px;background:#2e5a3a;color:#fff;font:inherit;cursor:pointer;font-size:11px">AUTO</button>'
       +'<button id="gvtxBuffs" data-notr title="Profile buffs (favor pick and soul on the rifleman, a level-100 pick on every unit). AUTO = only where a real player could have them: a level-100 pick on a unit at level 100, favor past campaign level 200, soul past level 90 (parks: units at level 100). ON = always. OFF = never. Tap to switch; the level restarts." style="padding:3px 8px;border:0;border-radius:5px;background:#3a3f33;color:#fff;font:inherit;cursor:pointer;margin-left:4px;white-space:nowrap">BUFFS: AUTO</button>'
       +'<button id="gvtxPve" data-notr title="NEW PVE (Skylar 12/13, for launch balancing): ON = the big Mac\'s enemy-scaling removal (RVU: campaign enemy HP curves, group-size multipliers, opening/L5-20/TPB2 bundles, elite kits, crate HP, boss share; park enemy curves) switched ON in this tester, so enemies play at their plain unit values. Built into live but still switched off there. OFF = the game as live plays it today. Tap to switch; the level restarts." style="padding:3px 8px;border:0;border-radius:5px;background:#2e5a3a;color:#fff;font:inherit;cursor:pointer;margin-left:4px;white-space:nowrap">NEW PVE: ON</button>'
       +'<span style="width:1px;height:18px;background:#555;margin:0 3px"></span>'
@@ -2828973,11 +2828974,26 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     function rkNow(){ try{ if(typeof META==='object' && META && META.up){ var v=META.up.rifleman; if(v==null){ for(var k in META.up){ v=META.up[k]; break; } } if(v!=null) return v|0; } }catch(e){} return 80; }
     function rkShow(){ var el=b.querySelector('#gvtxRk'); if(el) el.textContent=String(rkNow()); }
     function rkStep(d){ var cur=rkNow(), n=Math.max(0,Math.min(100, Math.round((cur+d)/5)*5)); if(n===cur && ((d>0 && cur>=100) || (d<0 && cur<=0))) return;
-      try{ setAll(n); }catch(e){} rkShow();
+      try{ localStorage.setItem(RKA_K,'off'); }catch(e){}   // a hand-set level = MANUAL from here on
+      try{ setAll(n); }catch(e){} rkShow(); rkAutoShow();
       clearTimeout(rkT); rkT=setTimeout(function(){ try{ if(gvtxRestart()){
             S.floats && S.floats.push({x:W/2, y:120, txt:'YOUR UNITS: LEVEL '+rkNow(), t:0, col:'#FFD24A'}); } }catch(e){} }, 700); }
     b.querySelector('#gvtxRkDn').onclick=function(){ rkStep(-5); };
     b.querySelector('#gvtxRkUp').onclick=function(){ rkStep(5); };
+    // UNITS PRESET (Skylar 12/13: "you would never have level 80 units at level 5"): your army's level follows the campaign level —
+    // a straight line, level 1 -> 1, level 300 -> 100 (the rank cap) — applied as a campaign level starts (the startCampaign hook,
+    // before any man deploys). AUTO is the default; - / + switch to MANUAL (sticks across levels); AUTO again re-applies. Parks: none.
+    var RKA_K='gvtx_units_auto';
+    function rkAutoOn(){ try{ return localStorage.getItem(RKA_K)!=='off'; }catch(e){ return true; } }
+    function rkPreset(n){ n=n|0; return (n>=1 && n<=300)? Math.max(1, Math.min(100, Math.round(1+99*(n-1)/299))) : null; }
+    function rkAutoApply(n){ if(!rkAutoOn()) return false; var p=rkPreset(n); if(p==null) return false; if(rkNow()!==p){ try{ setAll(p); }catch(e){} } rkShow(); return true; }
+    window.gvtxUnitsPreset=rkPreset; window.gvtxRkAuto=rkAutoApply; window.gvtxUnitsAuto=rkAutoOn;
+    function rkAutoShow(){ var el=b.querySelector('#gvtxRkAuto'); if(!el) return; var on=rkAutoOn(), c=gvtxCur(), p=(c && !c.park)? rkPreset(c.n) : null;
+      el.textContent=on? 'AUTO' : 'MANUAL'; el.style.background=on? '#2e5a3a' : '#5a4a2e';
+      var rk=b.querySelector('#gvtxRk'); if(rk){ rk.title=on? (p!=null? 'preset for level '+c.n+' (level 1 → 1 … level 300 → 100)' : 'AUTO: a campaign level sets this when it starts') : 'set by hand (MANUAL)'; rk.style.color=on? '#FFD24A' : '#F2E3C4'; } }
+    b.querySelector('#gvtxRkAuto').onclick=function(){ var on=!rkAutoOn(); try{ if(on) localStorage.removeItem(RKA_K); else localStorage.setItem(RKA_K,'off'); }catch(e){} rkAutoShow();
+      if(on){ var c=gvtxCur(); if(c && !c.park && rkPreset(c.n)!=null && rkNow()!==rkPreset(c.n)){ rkAutoApply(c.n); clearTimeout(rkT); rkT=setTimeout(function(){ try{ if(gvtxRestart()) S.floats && S.floats.push({x:W/2, y:120, txt:'YOUR UNITS: LEVEL '+rkNow()+' (PRESET)', t:0, col:'#FFD24A'}); }catch(e){} }, 700); } } };
+    rkAutoShow(); setInterval(rkAutoShow, 1500);
     // BUFFS (Skylar 12/12): the seeded profile owns the favor pick + soul (rifleman) and a level-100 pick on every unit, which a real
     // player only has much later, so testing levels 1-10 at UNITS 0 played a far stronger army. AUTO = the game's real unlock rules:
     // a unit's level-100 pick only when that unit is level 100; favor only past campaign level PICK_LVL (200); soul only past SOUL_LVL
@@ -2829481,7 +2829497,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   window.addEventListener('pagehide', edSync);
   // wrap the game's level starts: save the level you are leaving, then set up the one starting
   function edHook(){ ['startCampaign','startPark'].forEach(function(nm){ var f=window[nm]; if(typeof f!=='function' || f.__gvtxEd) return;
-    var w=function(){ edSync(); var r=f.apply(this,arguments); try{ edBegin(); }catch(e){ console.log('[gvtx] level edits: '+e); } return r; };
+    var w=function(){ edSync(); if(nm==='startCampaign'){ try{ var n0=arguments[0]|0; if(!n0) n0=Math.min((META.campaign|0)+1, campTop()); if(window.gvtxRkAuto) window.gvtxRkAuto(n0); }catch(e){} }   // UNITS PRESET: your army's level for this campaign level, before any man deploys
+      var r=f.apply(this,arguments); try{ edBegin(); }catch(e){ console.log('[gvtx] level edits: '+e); } return r; };
     w.__gvtxEd=1; window[nm]=w; }); }
   setInterval(edHook, 500);
   // forget this browser's changes to a level (and replay it as built, if it is the one on screen)
