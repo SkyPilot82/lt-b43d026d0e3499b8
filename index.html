@@ -544931,7 +544931,7 @@ function olwRtTick(f,dt,L){ const K=f.olsRtK;
 function olwPass(dt){ if(!(dt>0)) return; const C=olwCfg(); if(!C) return; const L=olwL(); try{   
   { const B=S.foes.find(f=>f.boss && !f.barOff && !f.dead && f.hp>0); if(B && L.bOn==null && B.x>0 && B.x<W-10){ L.bOn=olwT(L); L.log.push(['boss-on', L.bOn, B.type]); } if(!B && L.bOn!=null && L.bFell==null){ L.bFell=olwT(L); L.log.push(['boss-fell', L.bFell]); } }   
   if(C.gt) olwGen(L,dt);
-  for(const f of S.foes){ if(!f.olwTk && (f.type==='tank' || f.type==='tankv2') && !f.dead){ f.olwTk=1; f.hp=f.hpMax=Math.max(1,Math.round(f.hpMax*OLW.tkX)); } }   
+  for(const f of S.foes){ if(!f.olwTk && (f.type==='tank' || f.type==='tankv2') && !f.dead){ f.olwTk=1; if(f.elvL==null && f.__elvL==null) f.hp=f.hpMax=Math.max(1,Math.round(f.hpMax*OLW.tkX)); } }   /* 12/13 Skylar: a LEVELED tank (enemy level / preset stamped) keeps its level's HP; the halving stays only for an unleveled one */
   for(const f of S.foes.slice()){ if(f.olwRt && !f.dead && f.hp>0) olwRtTick(f,dt,L); }
 }catch(e){ olwErr(e); } }
 function olwLaneDraw(g,K,RM){ const O=OLW.gt, I=OLW.ink, ln=K.lane, k=RM? 1 : Math.min(1,K.t/O.tell), w2=O.lane, x0=Math.min(ln.len, g.def.w*0.24), x1=ln.len;   
