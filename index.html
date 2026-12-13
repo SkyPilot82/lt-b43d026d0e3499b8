@@ -2830184,6 +2830184,9 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
       if(typeof grantOwned==='function' && !grantOwned.__gvtxNoPet){ var g=grantOwned; var w=function(kind){ if(kind==='pet') return false; return g.apply(this, arguments); }; w.__gvtxNoPet=1; grantOwned=w; }
       var P=META.pet; if(P && P.own && Object.keys(P.own).length){ P.own={}; P.sel=''; if(Array.isArray(META.fresh)) META.fresh=META.fresh.filter(function(x){ return String(x).indexOf('pet:')!==0; }); saveMeta(); console.log('[gvtx] pets removed (no pets in the tester)'); }
       if(typeof S==='object' && S && Array.isArray(S.pets) && S.pets.length) S.pets.length=0;
+      // 12/13 (Skylar, level 41: "Princess Croak comes out in the first wave"): the seed OWES every hero its "JOINS YOUR ARMY" card (META.jfOwed);
+      // jfSweep pops it as a level starts and COMMAND drops the hero as the player's own unit. No hero cards in the tester.
+      if(Array.isArray(META.jfOwed) && META.jfOwed.length){ META.jfOwed=[]; saveMeta(); console.log('[gvtx] hero join cards cleared (no hero cards in the tester)'); }
     }catch(e){} }
   window.addEventListener('load', function(){ setTimeout(noPets, 1600); setTimeout(noPets, 4500); });
   setInterval(noPets, 3000);
