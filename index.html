@@ -2829699,7 +2829699,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
           +'<div style="opacity:.55;font-size:10px;margin-top:2px">the game\'s line, as you want it said when wave '+(wi+1)+' starts (Enter / click away to keep)</div></div>'; }
       for(var gi=0; gi<gs.length; gi++){ var g=gs[gi], op=!!WV_OPEN[wi+'-'+gi], mwPrev=mwHd, mwFd=(typeof FDEF==='object' && FDEF[g.t])||{}, mwJ=!!(g.mwa && mwHd && MWA_HEADS.indexOf(mwHd.f||'column')>=0 && MWA_KIDS.indexOf(g.f||'column')>=0 && !mwFd.fly && !mwFd.boss), mwBad=!!(g.mwa && gi>0 && !mwJ); if(!mwJ) mwHd=g;
         html+='<div style="margin:3px 0;background:#2b3020;border-radius:5px;padding:2px 3px'+(mwJ? ';margin-left:12px;border-left:3px solid #3a6ea5' : mwBad? ';margin-left:12px;border-left:3px solid #a0522d' : '')+'"><div style="display:flex;align-items:center;gap:2px">'
-          +'<span style="flex:1;min-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(g.t)+'">'+esc(fname(g.t))+'</span>'
+          +'<span style="flex:1;min-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(g.t)+(g.elite? ' · an elite rides with this group: '+esc(elvBossName(g.elite))+' ('+esc(g.elite)+') — the game adds it; set its HP and hit under Enemy LVL' : '')+'">'+esc(fname(g.t))+(g.elite? ' <span style="color:#FFD24A">★'+esc(elvBossName(g.elite))+'</span>' : '')+'</span>'
           +(mwJ? '<span title="marches in the formation of the group above (its shape, side and start time)" style="font-size:10.5px;opacity:.85;white-space:nowrap">↳ with above</span>' : AIR[g.t]? '<span title="dogfighters fly their own pattern (the air group); there is no formation to pick — any other formation would leave them on the ground" style="font-size:10.5px;opacity:.85;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis">✈ in flight</span>' : formSel(g, wi, gi))
           +'<button data-act="dec" data-w="'+wi+'" data-g="'+gi+'" style="'+btnS()+'">−</button>'
           +'<span style="min-width:16px;text-align:center" data-cnt="'+wi+'-'+gi+'">'+(g.n|0)+'</span>'
@@ -2829944,7 +2829944,11 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   function elvClamp(v){ if(v==null || v==='') return null; v=Math.round(+v); return isFinite(v)? Math.max(0, Math.min(elvMax(), v)) : null; }
   function elvNum(v, hi){ if(v==null || v==='') return null; v=+v; return (isFinite(v) && v>0)? Math.min(hi, Math.round(v*100)/100) : null; }
   function elvN(){ try{ if(typeof S!=='object' || !S || S.bf) return ''; if(S.park && S.park.id) return S.park.id+':'+(S.park.n|0); return ((S.levelN|0)>0)? String(S.levelN|0) : ''; }catch(e){ return ''; } }
-  function elvIsCustom(t){ try{ return !!t && !ELV_SRC[t] && (t==='giant' || !!(typeof FDEF==='object' && FDEF[t] && FDEF[t].boss)); }catch(e){ return false; } }
+  // 12/13 Skylar (level 41, Madame): EVERY enemy kind with no level source can be typed in (HP · a hit), not only the game's bosses — the elites a
+  // group carries (wladyx = Madame on levels 36-50, wbandit…), the giant, the bosses, park creatures. Kinds that only appear mid-fight are
+  // remembered for the whole fight (ELV.seen), so their boxes stay once seen.
+  function elvIsCustom(t){ try{ return !!t && !ELV_SRC[t] && typeof FDEF==='object' && !!FDEF[t]; }catch(e){ return false; } }
+  var ELV_SPECIAL={ wladyx:'Madame', wlady:'Madame (Western Land)', mcath:'Madam Cathrine', mcathx:'Madam Cathrine', wbandit:'Bandit', wsniper:'Outlaw Sniper', wrider:'Rider', wmouse:'Mouse', wsnake:'Snake', wteddy:'Teddy', giant:'Giant' };
   function elvTune(key){ var n=+key; if(!(n>0) || String(n)!==String(key)) return null;   // OLN_TUNE rows are campaign levels only
     try{ var t=(typeof olnTune==='function')? olnTune(n) : null; if(t && (t.lvl!=null || (t.lvlK && typeof t.lvlK==='object') || (t.lvlC && typeof t.lvlC==='object'))) return { all:elvClamp(t.lvl), k:Object.assign({}, t.lvlK||{}), c:JSON.parse(JSON.stringify(t.lvlC||{})), src:'OLN_TUNE' }; }catch(e){} return null; }
   function elvEmpty(r){ return !r || (r.all==null && !Object.keys(r.k||{}).length && !Object.keys(r.c||{}).length); }
@@ -2830016,7 +2830020,8 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     if(f.__elvK===key) return;
     if(f.__elvOwn==null) f.__elvOwn=f.hpMax;
     var s=(f.hpMax>0)? Math.max(0, Math.min(1, f.hp/f.hpMax)) : 1; f.hpMax=H; f.hp=Math.max(0.01, H*s); f.__elvK=key; f.__elvL=(key.charAt(0)==='L')? +key.slice(1) : null; ELV.n.stamped++; }
-  function elvSweep(){ try{ if(typeof S!=='object' || !S || S.bf || !S.foes) return; for(var i=0;i<S.foes.length;i++) elvStamp(S.foes[i]); }catch(e){} }
+  function elvSweep(){ try{ if(typeof S!=='object' || !S || S.bf || !S.foes) return; if(!ELV.seen || ELV.seen.cfg!==S.cfg) ELV.seen={ cfg:S.cfg, k:{} };
+      for(var i=0;i<S.foes.length;i++){ var f=S.foes[i]; if(f && f.type) ELV.seen.k[f.type]=1; elvStamp(f); } }catch(e){} }
   (function loop(){ elvSweep(); requestAnimationFrame(loop); })();
   function elvWrapSpawn(){ try{ if(typeof spawnFoe!=='function' || spawnFoe.__gvtxElv) return; var o=spawnFoe;
     var w=function(){ var f=o.apply(this, arguments); try{ if(f && typeof S==='object' && S && !S.bf) elvStamp(f); }catch(e){} return f; };
@@ -2830064,9 +2830069,10 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     w.__gvtxElv=1; foeSplash=w; }catch(e){} }
   function elvWrapAll(){ elvWrapSpawn(); elvWrapHit(); elvWrapKnock(); elvWrapSplash(); }
   elvWrapAll(); setInterval(elvWrapAll, 1000);
-  function elvKinds(){ var seen={}, out=[]; try{ var Wv=(S && S.cfg && Array.isArray(S.cfg.waves))? S.cfg.waves : [];
-      Wv.forEach(function(w){ (w.groups||[]).forEach(function(g){ if(g && g.t && !seen[g.t]){ seen[g.t]=1; out.push(g.t); } }); });
-      (S.foes||[]).forEach(function(f){ if(f && f.type && !seen[f.type]){ seen[f.type]=1; out.push(f.type); } }); }catch(e){}
+  function elvKinds(){ var seen={}, out=[], add=function(t){ if(t && typeof t==='string' && !seen[t]){ seen[t]=1; out.push(t); } }; try{ var Wv=(S && S.cfg && Array.isArray(S.cfg.waves))? S.cfg.waves : [];
+      Wv.forEach(function(w){ (w.groups||[]).forEach(function(g){ if(!g) return; add(g.t); add(g.elite); }); if(w && typeof w.sweep==='string') add(w.sweep); });   // the elite a group carries (level 41: Madame's lieutenants) counts too
+      (S.foes||[]).forEach(function(f){ if(f) add(f.type); });
+      if(ELV.seen && S && ELV.seen.cfg===S.cfg) Object.keys(ELV.seen.k).forEach(add); }catch(e){}
     return out; }
   function elvTable(Lq){ var n=elvN(), r=elvRow(n), out={ level:n, all:r? r.all : null, src:r? (r.src||'your change') : null, kinds:{}, custom:{} };
     Object.keys(ELV_SRC).forEach(function(t){ var L=(Lq!=null)? elvClamp(Lq) : elvOf(t, n); var s=ELV_SRC[t];
@@ -2830075,7 +2830081,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     return out; }
   function elvRead(){ var n=elvN(), r=elvRow(n); return { level:n, all:r? r.all : null, byKind:r? Object.assign({}, r.k||{}) : {}, custom:r? JSON.parse(JSON.stringify(r.c||{})) : {}, src:r? (r.src||'your change') : null, hits:ELV.n.hits, blows:ELV.n.blows, stamped:ELV.n.stamped, last:ELV.last }; }
   function elvUnits(){ try{ if(typeof META==='object' && META && META.up){ var v=META.up.rifleman; if(v==null){ for(var k in META.up){ v=META.up[k]; break; } } if(v!=null) return v|0; } }catch(e){} return 80; }
-  function elvBossName(t){ try{ if(FRIEND[t]) return FRIEND[t]; var b=(typeof BOSSDEF==='object' && BOSSDEF[t])? BOSSDEF[t].title : null; if(b) return String(b).toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }); }catch(e){} return t; }   // the waves list's own name, else the boss card's title
+  function elvBossName(t){ try{ if(FRIEND[t]) return FRIEND[t]; var b=(typeof BOSSDEF==='object' && BOSSDEF[t])? BOSSDEF[t].title : null; if(!b && ELV_SPECIAL[t]) return ELV_SPECIAL[t]; if(!b && FDEF[t] && FDEF[t].name) b=FDEF[t].name; if(b) return String(b).toLowerCase().replace(/(^|\s)\S/g, function(c){ return c.toUpperCase(); }); }catch(e){} return t; }   // the waves list's own name, else the boss card's title, else the tester's name for a special, else the kind's own name
   function elvOwnHp(t){ try{ for(var i=0;i<S.foes.length;i++){ var f=S.foes[i]; if(f && f.type===t && !f.dead) return Math.round(f.__elvOwn!=null? f.__elvOwn : f.hpMax); } return (FDEF[t] && FDEF[t].hp)? Math.round(FDEF[t].hp) : null; }catch(e){ return null; } }
   function elvBodyHTML(){
     var sl='width:100%;accent-color:#c9a24a';
@@ -2830132,9 +2830138,9 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
     if(!tw.length) h='<div data-notr style="opacity:.75">No enemy on this level takes a level: Wyatt\'s list covers the tan army (and the dogfighters). Dinos, yetis, outlaws, bears, gnomes and the like keep their own numbers; a boss can be typed in below.</div>';
     tab.innerHTML=h;
     var hc='';
-    if(cu.length){ hc='<div data-notr style="margin-top:6px;opacity:.8;font-size:11px">Typed in (HP · a hit):</div><div data-notr style="display:grid;grid-template-columns:1fr 54px 44px;gap:2px 4px;align-items:center;font-size:11px">';
-      cu.forEach(function(t){ var c=(r && r.c && r.c[t]) || {}, ownHp=elvOwnHp(t);
-        hc+='<span data-notr title="'+t+'">'+elvBossName(t)+'</span>'
+    if(cu.length){ hc='<div data-notr style="margin-top:6px;opacity:.8;font-size:11px" title="bosses, elites and every other kind with no level source: type their HP and a hit (blank = the game\'s own)">Their own numbers · type HP and a hit:</div><div data-notr style="display:grid;grid-template-columns:1fr 54px 44px;gap:2px 4px;align-items:center;font-size:11px">';
+      cu.forEach(function(t){ var c=(r && r.c && r.c[t]) || {}, ownHp=elvOwnHp(t), onField=(S.foes||[]).some(function(f){ return f && f.type===t && !f.dead; });
+        hc+='<span data-notr title="'+t+(onField? '' : ' · not on the field right now (comes with a group or later in the fight)')+'"'+(onField? '' : ' style="opacity:.75"')+'>'+elvBossName(t)+'</span>'
           +'<input data-notr data-elvc="'+t+'" data-f="hp" type="number" min="1" step="1" value="'+(c.hp!=null? c.hp : '')+'" placeholder="'+(ownHp!=null? ownHp : 'own')+'" style="width:52px;'+inS+'">'
           +'<input data-notr data-elvc="'+t+'" data-f="dmg" type="number" min="0" step="0.5" value="'+(c.dmg!=null? c.dmg : '')+'" placeholder="own" style="width:42px;'+inS+'">'; });
       hc+='</div>'; }
