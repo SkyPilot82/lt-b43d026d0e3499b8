@@ -2830307,7 +2830307,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rah) GVT.rah=rahRead; }catch(e
       var add=function(u, k, v){ if(v==null || !isFinite(v)) return; v=Math.round(v*100)/100; if(u[k].indexOf(v)<0) u[k].push(v); };
       S.cfg.waves.forEach(function(w){ (w.groups||[]).forEach(function(g){ var n0=S.foes.length; try{ spawnGroup(Object.assign({}, g, { at:0 })); }catch(e){}
         for(var i=n0;i<S.foes.length;i++){ var f=S.foes[i]; if(!f || !f.type) continue; var d=f.__elvDef0||f.def||{}, u=live[f.type]||(live[f.type]={ hp:[], spd:[], rng:[], cd:[], dmg:null, boss:!!f.boss, bnm:f.bnm||'', x:{} });
-          add(u, 'hp', (f.__elvOwn!=null)? f.__elvOwn : f.hpMax); add(u, 'spd', (d.spd||0)*(f.spdMul||1)); if(d.rng!=null) add(u, 'rng', d.rng*(f.rngAura||1)*(f.rngX||1)+(f.rngAdd||0));   // the game's reach (frng): its aura, factor and add if(d.fireCd!=null) add(u, 'cd', d.fireCd*(f.fireMul||1));
+          add(u, 'hp', (f.__elvOwn!=null)? f.__elvOwn : f.hpMax); add(u, 'spd', (d.spd||0)*(f.spdMul||1)); if(d.rng!=null){ var dS=f.def; f.def=d; try{ add(u, 'rng', frng(f)); } finally{ f.def=dS; } } /* the game's own reach rule (frng) on the kind's own definition */ if(d.fireCd!=null) add(u, 'cd', d.fireCd*(f.fireMul||1));
           if(u.dmg==null){ var pr=pkfRow(f.type); if(pr && pr.dmg>0) u.dmg=pr.dmg; else if(typeof d.dmg==='number') u.dmg=d.dmg; else if(typeof d.pips==='number') u.dmg=d.pips; }   // the game's park DAMAGE box first (PKF: the sprinter's 15), then the row's own number
           LIVE_X.forEach(function(k){ if(typeof d[k]==='number' && u.x[k]==null) u.x[k]=d[k]; }); if(f.bnm) u.bnm=f.bnm; if(f.boss) u.boss=true; }
         S.foes.length=n0; }); });
@@ -2831265,6 +2831265,7 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rah) GVT.rah=rahRead; }catch(e
     }catch(e){ return 'err '+e; } },
     edits: function(){ edSync(); return edAll(); },
     saved: function(){ try{ return LVL_EDIT; }catch(e){ return {}; } },
+    live: function(){ return (ED && !ED.dead)? ED.live : null; },   // the park/raid level's live numbers as scanned at its start
     // 12/13 tester switches: the tide drops' stand-and-fight, the win/lose pause, the start banner
     tideFight: function(on){ if(arguments.length) TIDE_FIGHT=on? 1 : 0; return TIDE_FIGHT; },
     endPause: function(on){ if(arguments.length) END_ON=on? 1 : 0; return END_ON; },
