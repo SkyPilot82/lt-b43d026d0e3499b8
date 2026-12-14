@@ -2829944,11 +2829944,11 @@ setTimeout(function(){ try{ if(window.GVT && !GVT.rns) GVT.rns=rnsRead; }catch(e
   function elvClamp(v){ if(v==null || v==='') return null; v=Math.round(+v); return isFinite(v)? Math.max(0, Math.min(elvMax(), v)) : null; }
   function elvNum(v, hi){ if(v==null || v==='') return null; v=+v; return (isFinite(v) && v>0)? Math.min(hi, Math.round(v*100)/100) : null; }
   function elvN(){ try{ if(typeof S!=='object' || !S || S.bf) return ''; if(S.park && S.park.id) return S.park.id+':'+(S.park.n|0); return ((S.levelN|0)>0)? String(S.levelN|0) : ''; }catch(e){ return ''; } }
-  // 12/13 Skylar (level 41, Madame): EVERY enemy kind with no level source can be typed in (HP · a hit), not only the game's bosses — the elites a
-  // group carries (wladyx = Madame on levels 36-50, wbandit…), the giant, the bosses, park creatures. Kinds that only appear mid-fight are
+  // 12/13 Skylar (level 41, Lady): EVERY enemy kind with no level source can be typed in (HP · a hit), not only the game's bosses — the elites a
+  // group carries (wladyx = Lady of the Hideout on levels 36-50, wbandit…), the giant, the bosses, park creatures. Kinds that only appear mid-fight are
   // remembered for the whole fight (ELV.seen), so their boxes stay once seen.
   function elvIsCustom(t){ try{ return !!t && !ELV_SRC[t] && typeof FDEF==='object' && !!FDEF[t]; }catch(e){ return false; } }
-  var ELV_SPECIAL={ wladyx:'Madame', wlady:'Madame (Western Land)', mcath:'Madam Cathrine', mcathx:'Madam Cathrine', wbandit:'Bandit', wsniper:'Outlaw Sniper', wrider:'Rider', wmouse:'Mouse', wsnake:'Snake', wteddy:'Teddy', giant:'Giant' };
+  var ELV_SPECIAL={ wladyx:'Lady (of the Hideout)', wlady:'Lady of the Hideout', mcath:'Madam Cathrine', mcathx:'Madam Cathrine', wbandit:'Bandit', wsniper:'Outlaw Sniper', wrider:'Rider', wmouse:'Mouse', wsnake:'Snake', wteddy:'Teddy', giant:'Giant' };
   function elvTune(key){ var n=+key; if(!(n>0) || String(n)!==String(key)) return null;   // OLN_TUNE rows are campaign levels only
     try{ var t=(typeof olnTune==='function')? olnTune(n) : null; if(t && (t.lvl!=null || (t.lvlK && typeof t.lvlK==='object') || (t.lvlC && typeof t.lvlC==='object'))) return { all:elvClamp(t.lvl), k:Object.assign({}, t.lvlK||{}), c:JSON.parse(JSON.stringify(t.lvlC||{})), src:'OLN_TUNE' }; }catch(e){} return null; }
   function elvEmpty(r){ return !r || (r.all==null && !Object.keys(r.k||{}).length && !Object.keys(r.c||{}).length); }
